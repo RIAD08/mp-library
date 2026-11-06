@@ -5,7 +5,7 @@ import { ChapterCard } from "@/components/ChapterCard";
 import {
   contests,
   type Contest,
-  type PlaceholderChapter,
+  type LibraryChapter,
 } from "@/data/placeholders";
 
 type Filter = "tous" | Contest;
@@ -15,20 +15,32 @@ const filters: { id: Filter; label: string }[] = [
   ...contests.map((contest) => ({ id: contest, label: contest })),
 ];
 
-function countLabel(count: number) {
+function countLabel(count: number, fictional: boolean) {
+  if (fictional) {
+    if (count === 0) {
+      return "Aucun document d'exemple pour ce filtre.";
+    }
+    if (count === 1) {
+      return "1 document d'exemple affiché.";
+    }
+    return `${count} documents d'exemple affichés.`;
+  }
+
   if (count === 0) {
-    return "Aucun document d'exemple pour ce filtre.";
+    return "Aucun cours pour ce filtre. Ces cours ne sont pas classés par concours.";
   }
   if (count === 1) {
-    return "1 document d'exemple affiché.";
+    return "1 cours affiché.";
   }
-  return `${count} documents d'exemple affichés.`;
+  return `${count} cours affichés.`;
 }
 
 export function SubjectLibrary({
   chapters,
+  fictional,
 }: {
-  chapters: PlaceholderChapter[];
+  chapters: LibraryChapter[];
+  fictional: boolean;
 }) {
   const [filter, setFilter] = useState<Filter>("tous");
 
@@ -55,7 +67,11 @@ export function SubjectLibrary({
     <div className="mt-8">
       <div
         role="group"
-        aria-label="Filtrer les documents d'exemple par concours"
+        aria-label={
+          fictional
+            ? "Filtrer les documents d'exemple par concours"
+            : "Filtrer les cours par concours"
+        }
         className="flex flex-wrap gap-2"
       >
         {filters.map((item) => {
@@ -78,11 +94,13 @@ export function SubjectLibrary({
         })}
       </div>
       <p aria-live="polite" className="mt-4 text-sm text-muted">
-        {countLabel(documentCount)}
+        {countLabel(documentCount, fictional)}
       </p>
       {visibleChapters.length === 0 ? (
         <p className="mt-6 rounded-2xl border border-dashed border-line bg-surface p-6 text-base">
-          Aucun document d&apos;exemple pour ce filtre.
+          {fictional
+            ? "Aucun document d'exemple pour ce filtre."
+            : "Aucun cours pour ce filtre. Ces cours ne sont pas classés CNC, CCINP ou CCP."}
         </p>
       ) : (
         <div className="mt-6 space-y-5">

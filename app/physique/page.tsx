@@ -4,7 +4,7 @@ import { SubjectPage } from "@/components/SubjectPage";
 export const metadata: Metadata = {
   title: "Physique",
   description:
-    "Chapitres et documents d'exemple en physique. Contenu fictif pour la maquette MP Library.",
+    "27 cours de physique à consulter ou télécharger. Ils ne sont pas classés par concours.",
 };
 
 export default function PhysiquePage() {

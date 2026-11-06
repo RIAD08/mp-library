@@ -1,33 +1,40 @@
+import { physiqueCourses } from "@/data/physique-courses";
+
 export const fictionLabel = "Exemple fictif";
+export const courseLabel = "Cours";
 
 export const contests = ["CNC", "CCINP", "CCP"] as const;
 
 export type Contest = (typeof contests)[number];
 export type SubjectId = "maths" | "physique";
 
-export type PlaceholderDocument = {
+export type LibraryDocument = {
   id: string;
   title: string;
-  contest: Contest;
+  contest: Contest | null;
+  href?: string;
+  fileName?: string;
 };
 
-export type PlaceholderChapter = {
+export type LibraryChapter = {
   id: string;
   subject: SubjectId;
   title: string;
   description: string;
-  documents: PlaceholderDocument[];
+  fictional: boolean;
+  documents: LibraryDocument[];
 };
 
-const chapterDescription =
+const fictionalDescription =
   "Carte fictive pour la maquette. Elle ne décrit aucun chapitre de cours.";
 
-export const chapters: PlaceholderChapter[] = [
+const fictionalChapters: LibraryChapter[] = [
   {
     id: "maths-exemple-1",
     subject: "maths",
     title: "Chapitre d'exemple 1",
-    description: chapterDescription,
+    description: fictionalDescription,
+    fictional: true,
     documents: [
       { id: "maths-1-a", title: "Document d'exemple A", contest: "CNC" },
       { id: "maths-1-b", title: "Document d'exemple B", contest: "CCINP" },
@@ -37,7 +44,8 @@ export const chapters: PlaceholderChapter[] = [
     id: "maths-exemple-2",
     subject: "maths",
     title: "Chapitre d'exemple 2",
-    description: chapterDescription,
+    description: fictionalDescription,
+    fictional: true,
     documents: [
       { id: "maths-2-a", title: "Document d'exemple C", contest: "CCP" },
     ],
@@ -46,43 +54,36 @@ export const chapters: PlaceholderChapter[] = [
     id: "maths-exemple-3",
     subject: "maths",
     title: "Chapitre d'exemple 3",
-    description: chapterDescription,
+    description: fictionalDescription,
+    fictional: true,
     documents: [
       { id: "maths-3-a", title: "Document d'exemple D", contest: "CNC" },
       { id: "maths-3-b", title: "Document d'exemple E", contest: "CCINP" },
       { id: "maths-3-c", title: "Document d'exemple F", contest: "CCP" },
     ],
   },
-  {
-    id: "physique-exemple-1",
-    subject: "physique",
-    title: "Chapitre d'exemple 1",
-    description: chapterDescription,
-    documents: [
-      { id: "physique-1-a", title: "Document d'exemple A", contest: "CNC" },
-      { id: "physique-1-b", title: "Document d'exemple B", contest: "CCP" },
-    ],
-  },
-  {
-    id: "physique-exemple-2",
-    subject: "physique",
-    title: "Chapitre d'exemple 2",
-    description: chapterDescription,
-    documents: [
-      { id: "physique-2-a", title: "Document d'exemple C", contest: "CCINP" },
-    ],
-  },
-  {
-    id: "physique-exemple-3",
-    subject: "physique",
-    title: "Chapitre d'exemple 3",
-    description: chapterDescription,
-    documents: [
-      { id: "physique-3-a", title: "Document d'exemple D", contest: "CNC" },
-      { id: "physique-3-b", title: "Document d'exemple E", contest: "CCINP" },
-      { id: "physique-3-c", title: "Document d'exemple F", contest: "CCP" },
-    ],
-  },
+];
+
+const physiqueChapters: LibraryChapter[] = physiqueCourses.map((course) => ({
+  id: course.fileName.replace(/\.pdf$/, ""),
+  subject: "physique",
+  title: course.title,
+  description: `Fichier d'origine : ${course.fileName}. Ce cours n'est pas classé CNC, CCINP ou CCP.`,
+  fictional: false,
+  documents: [
+    {
+      id: course.fileName,
+      title: course.title,
+      contest: null,
+      href: course.href,
+      fileName: course.fileName,
+    },
+  ],
+}));
+
+export const chapters: LibraryChapter[] = [
+  ...fictionalChapters,
+  ...physiqueChapters,
 ];
 
 export function getChaptersBySubject(subject: SubjectId) {
