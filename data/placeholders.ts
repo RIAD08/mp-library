@@ -51,7 +51,7 @@ const fictionalChapters: LibraryChapter[] = [];
 
 // Placeholder chapters for Mathématiques – official MP curriculum.
 const mathsPlaceholders: LibraryChapter[] = [
-  // Probabilités
+  // Probabilités (placeholders)
   {
     id: "maths-probabilites-1",
     subject: "maths",
@@ -70,8 +70,7 @@ const mathsPlaceholders: LibraryChapter[] = [
     fictional: true,
     documents: [],
   },
-
-  // Analyse
+  // Analyse (placeholders)
   {
     id: "maths-analyse-1",
     subject: "maths",
@@ -90,7 +89,7 @@ const mathsPlaceholders: LibraryChapter[] = [
     fictional: true,
     documents: [],
   },
-  // Algèbre
+  // Algèbre (placeholders)
   {
     id: "maths-algebre-1",
     subject: "maths",
@@ -109,11 +108,81 @@ const mathsPlaceholders: LibraryChapter[] = [
     fictional: true,
     documents: [],
   },
+  // Algèbre PDF chapters (real documents)
+  {
+    id: "maths-algebre-red-endo",
+    subject: "maths",
+    category: "Algèbre",
+    title: "Réduction des endomorphismes",
+    description: "Cours d'Algèbre – Réduction des endomorphismes (CCP).",
+    fictional: false,
+    documents: [
+      {
+        id: "REDUCTION_DES_ENDOMORPHISME.pdf",
+        title: "Réduction des endomorphismes",
+        contest: "CCP",
+        href: "/documents/maths/Algèbre/REDUCTION_DES_ENDOMORPHISME.pdf",
+        fileName: "REDUCTION_DES_ENDOMORPHISME.pdf",
+      },
+    ],
+  },
+  {
+    id: "maths-algebre-algebre-lineaire",
+    subject: "maths",
+    category: "Algèbre",
+    title: "Algèbre linéaire",
+    description: "Cours d'Algèbre – Algèbre linéaire (CCP).",
+    fictional: false,
+    documents: [
+      {
+        id: "Resume_-_Algebre_lineaire.pdf",
+        title: "Algèbre linéaire",
+        contest: "CCP",
+        href: "/documents/maths/Algèbre/Resume_-_Algebre_lineaire.pdf",
+        fileName: "Resume_-_Algebre_lineaire.pdf",
+      },
+    ],
+  },
+  // Analyse PDF chapters (real documents)
+  {
+    id: "maths-analyse-espaces-prehilbertiens",
+    subject: "maths",
+    category: "Analyse",
+    title: "Espaces préhilbertiens réels",
+    description: "Cours d'Analyse – Espaces préhilbertiens réels (CCP).",
+    fictional: false,
+    documents: [
+      {
+        id: "RESUME_Espaces_préhilbertiens_réels.pdf",
+        title: "Espaces préhilbertiens réels",
+        contest: "CCP",
+        href: "/documents/maths/Analyse/RESUME_Espaces_préhilbertiens_réels.pdf",
+        fileName: "RESUME_Espaces_préhilbertiens_réels.pdf",
+      },
+    ],
+  },
+  {
+    id: "maths-analyse-espace-euclidien",
+    subject: "maths",
+    category: "Analyse",
+    title: "Espace Euclidien",
+    description: "Cours d'Analyse – Espace Euclidien (CCP).",
+    fictional: false,
+    documents: [
+      {
+        id: "RESUME_ESPACE_EUCLIDIENNE.pdf",
+        title: "Espace Euclidien",
+        contest: "CCP",
+        href: "/documents/maths/Analyse/RESUME_ESPACE_EUCLIDIENNE.pdf",
+        fileName: "RESUME_ESPACE_EUCLIDIENNE.pdf",
+      },
+    ],
+  },
 ];
 
 // Physique chapters come from the actual PDF list.
 const physiqueChapters: LibraryChapter[] = physiqueCourses.map((course) => ({
-  id: course.fileName.replace(/\.pdf$/, ""),
+  id: course.fileName.replace(/\\.pdf$/, ""),
   subject: "physique",
   title: course.title,
   description: `Fichier d'origine : ${course.fileName}. Ce cours n'est pas classé CCP.`,
