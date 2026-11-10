@@ -1,16 +1,14 @@
 import { physiqueCourses } from "@/data/physique-courses";
 
 /**
- * Types et structures de données pour les chapitres de Mathématiques.
- * Nous introduisons deux catégories principales du programme MP :
+ * Types et structures de données pour les chapitres du site.
+ * Les Mathématiques utilisent des catégories du programme MP :
  *   - Analyse
  *   - Algèbre
+ *   - Probabilités
  *
- * Les chapitres réels ne sont pas fournis dans le dépôt ; nous créons
- * uniquement des placeholders marqués comme `fictional: true`. Chaque
- * placeholder possède la catégorie correspondante et aucun document
- * (PDF) n'est associé, ce qui entraîne l'affichage du badge « En préparation »
- * dans l'interface.
+ * Les chapitres Mathématiques actuellement intégrés pointent vers des
+ * documents réels au format PDF.
  */
 export type MathCategory = "Analyse" | "Algèbre" | "Probabilités";
 
@@ -35,7 +33,7 @@ export type LibraryChapter = {
   subject: SubjectId;
   /**
    * For Mathématiques chapters we now indicate the curriculum category.
-   * It is either "Analyse" or "Algèbre". For Physique chapters the field is undefined.
+   * It can be "Analyse", "Algèbre" or "Probabilités". For Physique chapters the field is undefined.
    */
   category?: MathCategory;
   title: string;
@@ -44,70 +42,8 @@ export type LibraryChapter = {
   documents: LibraryDocument[];
 };
 
-const fictionalDescription = "Carte fictive pour la maquette. Elle ne décrit aucun chapitre de cours.";
-
-// Example fictitious chapters (kept for backward compatibility – they are marked as fictional)
-const fictionalChapters: LibraryChapter[] = [];
-
-// Placeholder chapters for Mathématiques – official MP curriculum.
-const mathsPlaceholders: LibraryChapter[] = [
-  // Probabilités (placeholders)
-  {
-    id: "maths-probabilites-1",
-    subject: "maths",
-    category: "Probabilités",
-    title: "Probabilités élémentaires",
-    description: "Chapitre de probabilités (placeholder). Aucun document disponible pour le moment.",
-    fictional: true,
-    documents: [],
-  },
-  {
-    id: "maths-probabilites-2",
-    subject: "maths",
-    category: "Probabilités",
-    title: "Variables aléatoires",
-    description: "Chapitre de probabilités (placeholder). Aucun document disponible pour le moment.",
-    fictional: true,
-    documents: [],
-  },
-  // Analyse (placeholders)
-  {
-    id: "maths-analyse-1",
-    subject: "maths",
-    category: "Analyse",
-    title: "Suites numériques et séries",
-    description: "Chapitre d'analyse (placeholder). Aucun document disponible pour le moment.",
-    fictional: true,
-    documents: [],
-  },
-  {
-    id: "maths-analyse-2",
-    subject: "maths",
-    category: "Analyse",
-    title: "Intégrales et primitives",
-    description: "Chapitre d'analyse (placeholder). Aucun document disponible pour le moment.",
-    fictional: true,
-    documents: [],
-  },
-  // Algèbre (placeholders)
-  {
-    id: "maths-algebre-1",
-    subject: "maths",
-    category: "Algèbre",
-    title: "Espaces vectoriels",
-    description: "Chapitre d'algèbre (placeholder). Aucun document disponible pour le moment.",
-    fictional: true,
-    documents: [],
-  },
-  {
-    id: "maths-algebre-2",
-    subject: "maths",
-    category: "Algèbre",
-    title: "Formes quadratiques",
-    description: "Chapitre d'algèbre (placeholder). Aucun document disponible pour le moment.",
-    fictional: true,
-    documents: [],
-  },
+// Maths chapters backed by real PDF documents.
+const mathsChapters: LibraryChapter[] = [
   // Algèbre PDF chapters (real documents)
   {
     id: "maths-algebre-red-endo",
@@ -121,7 +57,7 @@ const mathsPlaceholders: LibraryChapter[] = [
         id: "REDUCTION_DES_ENDOMORPHISME.pdf",
         title: "Réduction des endomorphismes",
         contest: "CCP",
-        href: "/documents/maths/Algèbre/REDUCTION_DES_ENDOMORPHISME.pdf",
+        href: "/documents/maths/Alg%C3%A8bre/REDUCTION_DES_ENDOMORPHISME.pdf",
         fileName: "REDUCTION_DES_ENDOMORPHISME.pdf",
       },
     ],
@@ -138,43 +74,61 @@ const mathsPlaceholders: LibraryChapter[] = [
         id: "Resume_-_Algebre_lineaire.pdf",
         title: "Algèbre linéaire",
         contest: "CCP",
-        href: "/documents/maths/Algèbre/Resume_-_Algebre_lineaire.pdf",
+        href: "/documents/maths/Alg%C3%A8bre/Resume_-_Algebre_lineaire.pdf",
         fileName: "Resume_-_Algebre_lineaire.pdf",
       },
     ],
   },
   // Analyse PDF chapters (real documents)
   {
-    id: "maths-analyse-espaces-prehilbertiens",
+    id: "maths-analyse-integrales-parametre",
     subject: "maths",
     category: "Analyse",
+    title: "Intégrales à paramètre",
+    description: "Cours d'Analyse – Intégrales à paramètre (CCP).",
+    fictional: false,
+    documents: [
+      {
+        id: "Résumé_-_Intégrales_à_paramètre.pdf",
+        title: "Intégrales à paramètre",
+        contest: "CCP",
+        href: "/documents/maths/Analyse/R%C3%A9sum%C3%A9_-_Int%C3%A9grales_%C3%A0_param%C3%A8tre.pdf",
+        fileName: "Résumé_-_Intégrales_à_paramètre.pdf",
+      },
+    ],
+  },
+  // Algèbre PDF chapters (real documents – reclassified)
+  {
+    id: "maths-algebre-espaces-prehilbertiens",
+    subject: "maths",
+    category: "Algèbre",
     title: "Espaces préhilbertiens réels",
-    description: "Cours d'Analyse – Espaces préhilbertiens réels (CCP).",
+    description: "Cours d'Algèbre – Espaces préhilbertiens réels (CCP).",
     fictional: false,
     documents: [
       {
         id: "RESUME_Espaces_préhilbertiens_réels.pdf",
         title: "Espaces préhilbertiens réels",
         contest: "CCP",
-        href: "/documents/maths/Analyse/RESUME_Espaces_préhilbertiens_réels.pdf",
+        href: "/documents/maths/Alg%C3%A8bre/RESUME_Espaces_pr%C3%A9hilbertiens_r%C3%A9els.pdf",
         fileName: "RESUME_Espaces_préhilbertiens_réels.pdf",
       },
     ],
   },
   {
-    id: "maths-analyse-espace-euclidien",
+    id: "maths-algebre-geometrie-euclidienne",
     subject: "maths",
-    category: "Analyse",
-    title: "Espace Euclidien",
-    description: "Cours d'Analyse – Espace Euclidien (CCP).",
+    category: "Algèbre",
+    title: "Géométrie euclidienne",
+    description: "Cours d'Algèbre – Géométrie euclidienne (CCP).",
     fictional: false,
     documents: [
       {
-        id: "RESUME_ESPACE_EUCLIDIENNE.pdf",
-        title: "Espace Euclidien",
+        id: "RESUME_GEOMETRIE_EUCLIDIENNE.pdf",
+        title: "Géométrie euclidienne",
         contest: "CCP",
-        href: "/documents/maths/Analyse/RESUME_ESPACE_EUCLIDIENNE.pdf",
-        fileName: "RESUME_ESPACE_EUCLIDIENNE.pdf",
+        href: "/documents/maths/Alg%C3%A8bre/RESUME_GEOMETRIE_EUCLIDIENNE.pdf",
+        fileName: "RESUME_GEOMETRIE_EUCLIDIENNE.pdf",
       },
     ],
   },
@@ -182,7 +136,7 @@ const mathsPlaceholders: LibraryChapter[] = [
 
 // Physique chapters come from the actual PDF list.
 const physiqueChapters: LibraryChapter[] = physiqueCourses.map((course) => ({
-  id: course.fileName.replace(/\\.pdf$/, ""),
+  id: course.fileName.replace(/\.pdf$/i, ""),
   subject: "physique",
   title: course.title,
   description: `Fichier d'origine : ${course.fileName}. Ce cours n'est pas classé CCP.`,
@@ -199,8 +153,7 @@ const physiqueChapters: LibraryChapter[] = physiqueCourses.map((course) => ({
 }));
 
 export const chapters: LibraryChapter[] = [
-  ...fictionalChapters,
-  ...mathsPlaceholders,
+  ...mathsChapters,
   ...physiqueChapters,
 ];
 

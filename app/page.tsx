@@ -61,7 +61,8 @@ export default function Home() {
             <p className="mt-1 text-sm leading-6 text-muted">
               La section <strong className="text-foreground">Physique</strong> propose 27 cours
               complets au format PDF, téléchargeables et consultables. La section{" "}
-              <strong className="text-foreground">Mathématiques</strong> présente actuellement la structure du programme sous forme de maquette d&apos;exemple, en attendant l&apos;intégration des résumés officiels vérifiés.
+              <strong className="text-foreground">Mathématiques</strong> propose des documents
+              réels au format PDF, et d’autres chapitres seront ajoutés progressivement.
             </p>
           </div>
         </div>
@@ -116,7 +117,7 @@ export default function Home() {
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
                   <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-                  Structure du programme
+                  5 documents réels disponibles
                 </span>
                 <span className="text-xs font-medium text-muted">Programme MP / MP*</span>
               </div>
@@ -124,12 +125,12 @@ export default function Home() {
                 Mathématiques
               </h3>
               <p className="mt-3 text-sm leading-6 text-muted">
-                Analyse (Séries, Suites de fonctions, Intégration), Algèbre (Réduction des endomorphismes,
-                Espaces euclidiens) et Probabilités. Cartes d&apos;exemple pour la maquette.
+                Analyse et Algèbre avec des cours réels au format PDF. Probabilités et autres
+                chapitres seront ajoutés progressivement.
               </p>
             </div>
             <div className="mt-6 pt-4 border-t border-line/60 flex items-center justify-between">
-              <span className="text-xs text-muted">Maquette démonstration</span>
+              <span className="text-xs text-muted">Documents réels en cours d&apos;intégration</span>
               <Link
                 href="/maths"
                 className="inline-flex min-h-10 items-center justify-center rounded-lg border border-line bg-surface-alt px-4 text-xs font-semibold text-foreground transition-colors hover:bg-surface"

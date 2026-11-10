@@ -11,16 +11,21 @@ export function DocumentCard({ document }: { document: LibraryDocument }) {
             </svg>
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-accent">
-                {courseLabel} officiel PDF
+                {courseLabel} PDF
               </span>
+              {document.contest && (
+                <span className="rounded-md border border-line bg-surface px-2 py-0.5 text-[11px] font-semibold text-muted">
+                  {document.contest}
+                </span>
+              )}
             </div>
             <h3 className="mt-0.5 text-sm font-semibold text-foreground">
               {document.fileName}
             </h3>
             <p className="mt-1 text-xs text-muted">
-              Document complet du programme officiel CPGE MP.
+              Document PDF à consulter ou télécharger.
             </p>
           </div>
         </div>
