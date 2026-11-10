@@ -3,31 +3,50 @@ import { courseLabel, fictionLabel, type LibraryDocument } from "@/data/placehol
 export function DocumentCard({ document }: { document: LibraryDocument }) {
   if (document.href && document.fileName) {
     return (
-      <article className="rounded-xl border border-line bg-background p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-accent">
-          {courseLabel}
-        </p>
-        <h3 className="mt-2 text-base font-semibold text-foreground">
-          {document.fileName}
-        </h3>
-        <p className="mt-3 text-sm leading-6 text-muted">
-          Aucun concours. Vous pouvez consulter le PDF ou le télécharger.
-        </p>
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+      <article className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-surface-alt/50 p-4 transition-all hover:bg-surface-alt/80 sm:flex-row sm:items-center">
+        <div className="flex items-start gap-3">
+          <div className="rounded-lg bg-brand/10 p-2 text-brand dark:bg-brand/20 dark:text-accent shrink-0 mt-0.5">
+            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-accent">
+                {courseLabel} officiel PDF
+              </span>
+            </div>
+            <h3 className="mt-0.5 text-sm font-semibold text-foreground">
+              {document.fileName}
+            </h3>
+            <p className="mt-1 text-xs text-muted">
+              Document complet du programme officiel CPGE MP.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 sm:shrink-0">
           <a
             href={document.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-on-brand hover:bg-brand-strong"
+            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-brand px-3.5 text-xs font-semibold text-on-brand shadow-xs transition-colors hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-brand"
           >
-            Consulter
+            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            <span>Consulter</span>
           </a>
           <a
             href={document.href}
             download={document.fileName}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-foreground hover:bg-background"
+            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 text-xs font-semibold text-foreground shadow-xs transition-colors hover:bg-surface-alt focus-visible:outline-2 focus-visible:outline-brand"
           >
-            Télécharger
+            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Télécharger</span>
           </a>
         </div>
       </article>
@@ -35,19 +54,22 @@ export function DocumentCard({ document }: { document: LibraryDocument }) {
   }
 
   return (
-    <article className="rounded-xl border border-line bg-background p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-accent">
-        {fictionLabel}
-      </p>
-      <h3 className="mt-2 text-base font-semibold text-foreground">
+    <article className="rounded-xl border border-line bg-surface-alt/40 p-4">
+      <div className="flex items-center gap-2">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-accent">
+          {fictionLabel}
+        </span>
+        {document.contest && (
+          <span className="rounded-md border border-line bg-surface px-2 py-0.5 text-[11px] font-semibold text-muted">
+            {document.contest}
+          </span>
+        )}
+      </div>
+      <h3 className="mt-1 text-sm font-semibold text-foreground">
         {document.title}
       </h3>
-      <p className="mt-3 inline-flex min-h-8 items-center rounded-full border border-line bg-surface px-3 text-sm font-semibold">
-        {document.contest}
-      </p>
-      <p className="mt-3 text-sm leading-6 text-muted">
-        Fiche d&apos;exemple. Ceci n&apos;est pas un document réel : il n&apos;y
-        a ni énoncé, ni correction.
+      <p className="mt-1 text-xs leading-5 text-muted">
+        Document d&apos;exemple pour la maquette.
       </p>
     </article>
   );

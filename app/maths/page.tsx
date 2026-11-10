@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import { SubjectPage } from "@/components/SubjectPage";
 
 export const metadata: Metadata = {
-  title: "Maths",
+  title: "Mathématiques",
   description:
-    "Chapitres et documents d'exemple en mathématiques. Contenu fictif pour la maquette MP Library.",
+    "Bibliothèque de mathématiques pour CPGE MP / MP*. Maquette du programme officiel d'analyse, d'algèbre et de probabilités.",
+  alternates: {
+    canonical: "/maths",
+  },
 };
 
 export default function MathsPage() {

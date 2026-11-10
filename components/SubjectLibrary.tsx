@@ -6,104 +6,129 @@ import {
   contests,
   type Contest,
   type LibraryChapter,
+  type SubjectId,
+  type MathCategory,
 } from "@/data/placeholders";
 
 type Filter = "tous" | Contest;
 
 const filters: { id: Filter; label: string }[] = [
-  { id: "tous", label: "Tous" },
+  { id: "tous", label: "Tous les chapitres" },
   ...contests.map((contest) => ({ id: contest, label: contest })),
 ];
 
 function countLabel(count: number, fictional: boolean) {
   if (fictional) {
-    if (count === 0) {
-      return "Aucun document d'exemple pour ce filtre.";
-    }
-    if (count === 1) {
-      return "1 document d'exemple affiché.";
-    }
+    if (count === 0) return "Aucun document d'exemple pour ce filtre.";
+    if (count === 1) return "1 document d'exemple affiché.";
     return `${count} documents d'exemple affichés.`;
   }
 
   if (count === 0) {
-    return "Aucun cours pour ce filtre. Ces cours ne sont pas classés par concours.";
+    return "Aucun cours pour ce filtre spécifique (les 27 cours généraux sont visibles sous 'Tous les chapitres').";
   }
-  if (count === 1) {
-    return "1 cours affiché.";
-  }
-  return `${count} cours affichés.`;
+  if (count === 1) return "1 cours officiel disponible.";
+  return `${count} cours officiels disponibles.`;
 }
 
 export function SubjectLibrary({
   chapters,
   fictional,
+  subject,
 }: {
   chapters: LibraryChapter[];
   fictional: boolean;
+  subject: SubjectId;
 }) {
   const [filter, setFilter] = useState<Filter>("tous");
+  // Category filter for Mathématiques (Analyse / Algèbre). "tous" means no filter.
+  const [category, setCategory] = useState<"tous" | MathCategory>("tous");
 
   const visibleChapters = useMemo(() => {
-    if (filter === "tous") {
-      return chapters;
-    }
-    return chapters
-      .map((chapter) => ({
-        ...chapter,
-        documents: chapter.documents.filter(
-          (document) => document.contest === filter,
-        ),
-      }))
-      .filter((chapter) => chapter.documents.length > 0);
-  }, [chapters, filter]);
+    // Contest filter
+    let filtered: LibraryChapter[] =
+      filter === "tous"
+        ? chapters
+        : chapters
+            .map((ch) => ({
+              ...ch,
+              documents: ch.documents.filter((doc) => doc.contest === filter),
+            }))
+            .filter((ch) => ch.documents.length > 0);
 
-  const documentCount = visibleChapters.reduce(
-    (total, chapter) => total + chapter.documents.length,
-    0,
-  );
+    // Category filter for maths only
+    if (subject === "maths" && category !== "tous") {
+      filtered = filtered.filter((ch) => ch.category === category);
+    }
+    return filtered;
+  }, [chapters, filter, category, subject]);
+
+  const documentCount = visibleChapters.reduce((total, ch) => total + ch.documents.length, 0);
 
   return (
     <div className="mt-8">
-      <div
-        role="group"
-        aria-label={
-          fictional
-            ? "Filtrer les documents d'exemple par concours"
-            : "Filtrer les cours par concours"
-        }
-        className="flex flex-wrap gap-2"
-      >
-        {filters.map((item) => {
-          const selected = filter === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => setFilter(item.id)}
-              className={`min-h-11 rounded-full px-4 text-sm font-semibold ${
-                selected
-                  ? "bg-brand text-on-brand"
-                  : "border border-line bg-surface text-foreground hover:bg-background"
-              }`}
-            >
-              {item.label}
-            </button>
-          );
-        })}
-      </div>
-      <p aria-live="polite" className="mt-4 text-sm text-muted">
-        {countLabel(documentCount, fictional)}
-      </p>
-      {visibleChapters.length === 0 ? (
-        <p className="mt-6 rounded-2xl border border-dashed border-line bg-surface p-6 text-base">
-          {fictional
-            ? "Aucun document d'exemple pour ce filtre."
-            : "Aucun cours pour ce filtre. Ces cours ne sont pas classés CNC, CCINP ou CCP."}
+      {/* Filters bar */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div role="group" aria-label={fictional ? "Filtrer les documents d'exemple par concours" : "Filtrer les cours"} className="flex flex-wrap items-center gap-1.5">
+          {filters.map((item) => {
+            const selected = filter === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setFilter(item.id)}
+                className={`min-h-9 rounded-lg px-3.5 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-brand ${
+                  selected ? "bg-brand text-on-brand shadow-xs" : "border border-line bg-surface text-foreground/80 hover:bg-surface-alt hover:text-foreground"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+        <p aria-live="polite" className="text-xs font-medium text-muted">
+          {countLabel(documentCount, fictional)}
         </p>
+      </div>
+
+      {/* Category tabs – only for Mathématiques */}
+      {subject === "maths" && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {(["tous", "Analyse", "Algèbre", "Probabilités"] as const).map((cat) => {
+            const selected = category === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setCategory(cat)}
+                className={`min-h-8 rounded px-3 text-xs font-medium transition ${
+                  selected ? "bg-brand text-on-brand" : "border border-line bg-surface text-foreground/80 hover:bg-surface-alt"
+                }`}
+              >
+                {cat === "tous" ? "Toutes les catégories" : cat}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Chapters list */}
+      {visibleChapters.length === 0 ? (
+        <div className="mt-8 rounded-2xl border border-dashed border-line bg-surface p-8 text-center">
+          <p className="text-sm font-medium text-foreground">
+            {fictional ? "Aucun document d'exemple pour ce filtre." : "Aucun cours classé spécifiquement sous ce concours."}
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            Cliquez sur Tous les chapitres pour afficher les 27 cours complets du programme officiel.
+          </p>
+          <button type="button" onClick={() => setFilter("tous")} className="mt-4 inline-flex min-h-9 items-center justify-center rounded-lg bg-brand px-4 text-xs font-semibold text-on-brand hover:bg-brand-strong">
+            Réafficher tous les cours
+          </button>
+        </div>
       ) : (
-        <div className="mt-6 space-y-5">
+        <div className="mt-6 space-y-4">
           {visibleChapters.map((chapter) => (
             <ChapterCard key={chapter.id} chapter={chapter} />
           ))}

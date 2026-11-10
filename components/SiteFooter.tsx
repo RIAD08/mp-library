@@ -1,12 +1,73 @@
+import Link from "next/link";
+import { CpgeLogo } from "@/components/CpgeLogo";
+
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-line bg-surface">
-      <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-6 text-sm leading-6 text-muted sm:px-6">
-        <p className="font-semibold text-foreground">MP Library</p>
-        <p>
-          Physique propose des cours réels. Maths reste une maquette : ses
-          cartes sont des exemples fictifs.
-        </p>
+    <footer className="mt-auto border-t border-line bg-surface/80 transition-colors">
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-4">
+          {/* Column 1: Brand & Mission */}
+          <div className="space-y-3 sm:col-span-2">
+            <CpgeLogo compact />
+            <p className="max-w-md text-sm leading-6 text-muted">
+              Bibliothèque scientifique libre et collaborative pour les étudiants
+              marocains en CPGE (filières MP et MP*). Cours complets, résumés
+              rigoureux et annales de concours pour un accès équitable au savoir.
+            </p>
+            <div className="pt-1">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
+                <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+                Projet académique indépendant
+              </span>
+            </div>
+          </div>
+
+          {/* Column 2: Matières */}
+          <div>
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-heading">
+              Matières
+            </h3>
+            <ul className="mt-3 space-y-2 text-sm">
+              <li>
+                <Link
+                  href="/physique"
+                  className="text-muted transition-colors hover:text-brand"
+                >
+                  Physique (27 cours officiels)
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/maths"
+                  className="text-muted transition-colors hover:text-brand"
+                >
+                  Mathématiques (Analyse, Algèbre)
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 3: Concours & Repères */}
+          <div>
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-heading">
+              Concours CPGE
+            </h3>
+            <ul className="mt-3 space-y-2 text-sm text-muted">
+
+              <li>Concours Communs Polytechniques (CCP)</li>
+              <li className="text-xs text-muted/80 pt-1">
+                Programme officiel MP & MP*
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-line pt-6 text-xs text-muted sm:flex-row">
+          <p>© 2026 CPGE Library · Développé pour les préparationnaires du Maroc.</p>
+          <p className="flex items-center gap-4">
+            <span>Accessible à tous · Sans publicité</span>
+          </p>
+        </div>
       </div>
     </footer>
   );

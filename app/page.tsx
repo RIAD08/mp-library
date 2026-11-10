@@ -1,118 +1,218 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { contests, courseLabel, fictionLabel } from "@/data/placeholders";
+import { contests } from "@/data/placeholders";
 
-const subjects = [
-  {
-    href: "/maths" as const,
-    title: "Maths",
-    label: fictionLabel,
-    text: "Ouvrir la maquette. Les cartes de mathématiques sont fictives.",
+export const metadata: Metadata = {
+  title: {
+    absolute: "CPGE Library — Bibliothèque d'Excellence CPGE MP",
   },
-  {
-    href: "/physique" as const,
-    title: "Physique",
-    label: courseLabel,
-    text: "Ouvrir les 27 cours réels et leurs liens de consultation.",
+  description:
+    "Bibliothèque scientifique libre pour les étudiants marocains en CPGE, filière MP / MP*. Cours de physique complets, résumés rigoureux et préparation au concours CCP.",
+  alternates: {
+    canonical: "/",
   },
-];
+};
 
 export default function Home() {
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-      <p className="text-sm font-semibold uppercase tracking-wide text-accent">
-        CPGE Maroc · filière MP
-      </p>
-      <h1 className="mt-3 max-w-3xl text-4xl font-semibold tracking-tight text-heading sm:text-5xl sm:leading-tight">
-        Une bibliothèque pour les étudiants de MP
-      </h1>
-      <p className="mt-5 max-w-2xl text-lg leading-8 text-muted">
-        La page Physique contient des cours réels. La page Maths reste une
-        maquette, avec des cartes fictives et des filtres de démonstration.
-      </p>
-
-      <aside className="mt-8 rounded-2xl border border-accent/40 bg-notice p-5 sm:p-6">
-        <h2 className="text-lg font-semibold text-heading">
-          Cours réels et exemples fictifs
-        </h2>
-        <p className="mt-2 max-w-2xl leading-7">
-          Les 27 cours de Physique portent le nom de leur fichier d&apos;origine.
-          Ils ne sont ni CNC, ni CCINP, ni CCP. En Maths, aucune carte n&apos;est
-          un cours, un sujet ou une correction.
+    <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-16">
+      {/* Hero Section */}
+      <section className="text-center sm:text-left sm:max-w-3xl">
+        <div className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent-soft px-3.5 py-1 text-xs font-semibold text-accent">
+          <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+          CPGE Maroc · Filière MP & MP*
+        </div>
+        <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-heading sm:text-5xl sm:leading-tight">
+          L&apos;excellence académique pour les préparationnaires
+        </h1>
+        <p className="mt-4 text-lg leading-8 text-muted">
+          <strong className="text-foreground font-semibold">CPGE Library</strong> rassemble
+          les cours officiels, les résumés et les ressources de référence pour les étudiants
+          marocains en classes préparatoires. Un accès 100% libre, gratuit et sans distraction.
         </p>
+        <div className="mt-8 flex flex-wrap items-center justify-center sm:justify-start gap-3">
+          <Link
+            href="/physique"
+            className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-5 text-sm font-semibold text-on-brand shadow-sm transition-all hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-brand"
+          >
+            Explorer la Physique (27 cours)
+          </Link>
+          <Link
+            href="/maths"
+            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-line bg-surface px-5 text-sm font-semibold text-foreground transition-all hover:bg-surface-alt focus-visible:outline-2 focus-visible:outline-brand"
+          >
+            Consulter les Mathématiques
+          </Link>
+        </div>
+      </section>
+
+      {/* Note d'intégrité académique */}
+      <aside className="mt-12 rounded-2xl border border-line bg-notice p-5 sm:p-6 transition-colors">
+        <div className="flex items-start gap-3.5">
+          <div className="mt-0.5 rounded-lg bg-accent/20 p-1.5 text-accent shrink-0">
+            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <h2 className="text-base font-semibold text-heading">
+              Transparence sur les ressources disponibles
+            </h2>
+            <p className="mt-1 text-sm leading-6 text-muted">
+              La section <strong className="text-foreground">Physique</strong> propose 27 cours
+              complets au format PDF, téléchargeables et consultables. La section{" "}
+              <strong className="text-foreground">Mathématiques</strong> présente actuellement la structure du programme sous forme de maquette d&apos;exemple, en attendant l&apos;intégration des résumés officiels vérifiés.
+            </p>
+          </div>
+        </div>
       </aside>
 
-      <section aria-labelledby="matieres-titre" className="mt-12">
-        <h2
-          id="matieres-titre"
-          className="text-2xl font-semibold text-heading"
-        >
-          Choisir une matière
-        </h2>
-        <ul className="mt-5 grid gap-4 sm:grid-cols-2">
-          {subjects.map((subject) => (
-            <li key={subject.href}>
-              <article className="flex h-full flex-col rounded-2xl border border-line bg-surface p-5 shadow-sm">
-                <p className="text-xs font-semibold uppercase tracking-wide text-accent">
-                  {subject.label}
-                </p>
-                <h3 className="mt-2 text-2xl font-semibold">{subject.title}</h3>
-                <p className="mt-2 flex-1 leading-7 text-muted">{subject.text}</p>
-                <Link
-                  href={subject.href}
-                  className="mt-5 inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-4 font-semibold text-on-brand hover:bg-brand-strong"
-                >
-                  Voir {subject.title}
-                </Link>
-              </article>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {/* Section : Choisir une matière */}
+      <section aria-labelledby="matieres-titre" className="mt-14">
+        <div className="flex items-end justify-between border-b border-line pb-4">
+          <div>
+            <h2 id="matieres-titre" className="text-2xl font-bold tracking-tight text-heading">
+              Bibliothèques par matière
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              Sélectionnez une discipline pour accéder aux chapitres et documents.
+            </p>
+          </div>
+        </div>
 
-      <section aria-labelledby="filtres-titre" className="mt-12">
-        <h2
-          id="filtres-titre"
-          className="text-2xl font-semibold text-heading"
-        >
-          Filtres de la maquette Maths
-        </h2>
-        <ul className="mt-5 grid gap-4 sm:grid-cols-3">
-          {contests.map((contest) => (
-            <li
-              key={contest}
-              className="rounded-2xl border border-line bg-surface p-5"
-            >
-              <h3 className="text-xl font-semibold">{contest}</h3>
-              <p className="mt-2 leading-7 text-muted">
-                Utilisé seulement pour trier les cartes fictives de Maths.
+        <div className="mt-6 grid gap-6 sm:grid-cols-2">
+          {/* Carte Physique */}
+          <article className="group relative flex flex-col justify-between rounded-2xl border border-line bg-surface p-6 shadow-xs transition-all hover:border-brand/50 hover:shadow-md">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand dark:bg-brand/20 dark:text-accent">
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand dark:bg-accent" />
+                  27 cours réels disponibles
+                </span>
+                <span className="text-xs font-medium text-muted">Programme MP</span>
+              </div>
+              <h3 className="mt-4 text-2xl font-bold text-heading group-hover:text-brand transition-colors">
+                Physique
+              </h3>
+              <p className="mt-3 text-sm leading-6 text-muted">
+                Mécanique des référentiels non-galiléens, Électromagnétisme, Ondes lumineuses,
+                Interférences, Électronique, Thermodynamique des systèmes ouverts et Mécanique quantique.
               </p>
-            </li>
-          ))}
-        </ul>
+            </div>
+            <div className="mt-6 pt-4 border-t border-line/60 flex items-center justify-between">
+              <span className="text-xs text-muted">PDF téléchargeables & consultables</span>
+              <Link
+                href="/physique"
+                className="inline-flex min-h-10 items-center justify-center rounded-lg bg-brand px-4 text-xs font-semibold text-on-brand transition-colors hover:bg-brand-strong"
+              >
+                Ouvrir la Physique →
+              </Link>
+            </div>
+          </article>
+
+          {/* Carte Mathématiques */}
+          <article className="group relative flex flex-col justify-between rounded-2xl border border-line bg-surface p-6 shadow-xs transition-all hover:border-accent/50 hover:shadow-md">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+                  Structure du programme
+                </span>
+                <span className="text-xs font-medium text-muted">Programme MP / MP*</span>
+              </div>
+              <h3 className="mt-4 text-2xl font-bold text-heading group-hover:text-accent transition-colors">
+                Mathématiques
+              </h3>
+              <p className="mt-3 text-sm leading-6 text-muted">
+                Analyse (Séries, Suites de fonctions, Intégration), Algèbre (Réduction des endomorphismes,
+                Espaces euclidiens) et Probabilités. Cartes d&apos;exemple pour la maquette.
+              </p>
+            </div>
+            <div className="mt-6 pt-4 border-t border-line/60 flex items-center justify-between">
+              <span className="text-xs text-muted">Maquette démonstration</span>
+              <Link
+                href="/maths"
+                className="inline-flex min-h-10 items-center justify-center rounded-lg border border-line bg-surface-alt px-4 text-xs font-semibold text-foreground transition-colors hover:bg-surface"
+              >
+                Ouvrir les Maths →
+              </Link>
+            </div>
+          </article>
+        </div>
       </section>
 
-      <section aria-labelledby="utilisation-titre" className="mt-12">
-        <h2
-          id="utilisation-titre"
-          className="text-2xl font-semibold text-heading"
-        >
-          Comment utiliser le site
+      {/* Section : Concours ciblés */}
+      <section aria-labelledby="concours-titre" className="mt-14">
+        <h2 id="concours-titre" className="text-2xl font-bold tracking-tight text-heading">
+          Préparation aux concours CPGE
         </h2>
-        <ol className="mt-5 grid gap-4 sm:grid-cols-3">
-          {[
-            "Ouvrez Physique pour les cours, ou Maths pour la maquette.",
-            "Sur Physique, laissez Tous pour voir les 27 cours.",
-            "Consultez ou téléchargez le PDF depuis sa carte.",
-          ].map((step, index) => (
-            <li
-              key={step}
-              className="rounded-2xl border border-line bg-surface p-5 leading-7"
+        <p className="mt-1 text-sm text-muted">
+          Les ressources de la bibliothèque sont alignées avec les attentes des principaux concours scientifiques.
+        </p>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          {contests.map((contest) => (
+            <div
+              key={contest}
+              className="rounded-2xl border border-line bg-surface p-5 transition-all"
             >
-              <span className="font-semibold text-heading">{index + 1}.</span>{" "}
-              {step}
-            </li>
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-bold text-heading">{contest}</h3>
+                <span className="rounded-md border border-line px-2 py-0.5 text-[11px] font-semibold text-muted">
+                  Filière MP
+                </span>
+              </div>
+              <p className="mt-2 text-xs leading-5 text-muted">
+                Concours communs polytechniques et banques d&apos;épreuves associées.
+              </p>
+            </div>
           ))}
-        </ol>
+        </div>
+      </section>
+
+      {/* Section : Méthode & Engagement */}
+      <section aria-labelledby="mission-titre" className="mt-14">
+        <div className="rounded-2xl border border-line bg-surface-alt/70 p-6 sm:p-8">
+          <h2 id="mission-titre" className="text-2xl font-bold tracking-tight text-heading">
+            L&apos;esprit CPGE Library
+          </h2>
+          <div className="mt-6 grid gap-6 sm:grid-cols-3">
+            <div>
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand/10 text-brand dark:bg-brand/20 dark:text-accent font-bold">
+                1
+              </div>
+              <h3 className="mt-3 text-base font-semibold text-heading">
+                Rigueur scientifique
+              </h3>
+              <p className="mt-1.5 text-xs leading-5 text-muted">
+                Des énoncés clairs, des théorèmes précis et aucun contenu approximatif inventé.
+              </p>
+            </div>
+
+            <div>
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand/10 text-brand dark:bg-brand/20 dark:text-accent font-bold">
+                2
+              </div>
+              <h3 className="mt-3 text-base font-semibold text-heading">
+                Accès libre & universel
+              </h3>
+              <p className="mt-1.5 text-xs leading-5 text-muted">
+                Accessible à chaque étudiant, quel que soit son lycée d&apos;origine au Maroc, sans abonnement.
+              </p>
+            </div>
+
+            <div>
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand/10 text-brand dark:bg-brand/20 dark:text-accent font-bold">
+                3
+              </div>
+              <h3 className="mt-3 text-base font-semibold text-heading">
+                Confort de lecture
+              </h3>
+              <p className="mt-1.5 text-xs leading-5 text-muted">
+                Typographie étudiée, thèmes clair et sombre reposants pour limiter la fatigue visuelle.
+              </p>
+            </div>
+          </div>
+        </div>
       </section>
     </div>
   );

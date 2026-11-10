@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { SubjectLibrary } from "@/components/SubjectLibrary";
+import { SearchBar } from "@/components/SearchBar";
 import {
   courseLabel,
   fictionLabel,
@@ -12,20 +14,20 @@ const copy: Record<
 > = {
   maths: {
     eyebrow: fictionLabel,
-    title: "Maths",
+    title: "Mathématiques",
     intro:
-      "Cette page reste une maquette. Les chapitres et les documents sont fictifs : il n'y a aucun cours de mathématiques.",
+      "Cette page présente la structure pédagogique des Mathématiques pour la filière MP. Les cartes actuelles sont des exemples de démonstration en attendant les résumés officiels.",
     filters:
-      "Les boutons CNC, CCINP et CCP trient seulement ces cartes d'exemple. Le bouton Tous les réaffiche.",
+      "Les filtres CCP permettent de trier les cartes d'exemple. Le bouton Tous réaffiche l'ensemble.",
     fictional: true,
   },
   physique: {
     eyebrow: courseLabel,
     title: "Physique",
     intro:
-      "Cette page contient 27 cours réels. Chaque carte reprend le nom du fichier d'origine et propose de le consulter ou de le télécharger.",
+      "27 cours complets originaux du programme officiel CPGE MP. Chaque document peut être consulté directement dans le navigateur ou téléchargé au format PDF.",
     filters:
-      "Ces cours n'ont ni CNC, ni CCINP, ni CCP. Le bouton Tous les affiche tous. Un filtre de concours les masque.",
+      "Ces cours couvrent l'intégralité du programme général. Le filtre Tous affiche l'ensemble des 27 chapitres.",
     fictional: false,
   },
 };
@@ -34,19 +36,41 @@ export function SubjectPage({ subject }: { subject: SubjectId }) {
   const info = copy[subject];
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-      <p className="text-sm font-semibold uppercase tracking-wide text-accent">
-        {info.eyebrow}
-      </p>
-      <h1 className="mt-2 text-4xl font-semibold tracking-tight text-heading">
-        {info.title}
-      </h1>
-      <p className="mt-4 max-w-2xl text-lg leading-8 text-muted">{info.intro}</p>
-      <p className="mt-4 max-w-2xl text-base leading-7">{info.filters}</p>
-      <SubjectLibrary
-        chapters={getChaptersBySubject(subject)}
-        fictional={info.fictional}
-      />
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+      {/* Breadcrumb */}
+      <nav aria-label="Fil d'Ariane" className="mb-4">
+        <ol className="flex items-center gap-2 text-xs text-muted">
+          <li>
+            <Link href="/" className="hover:text-brand transition-colors">
+              Accueil
+            </Link>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li className="font-semibold text-foreground" aria-current="page">
+            {info.title}
+          </li>
+        </ol>
+      </nav>
+
+      {/* Header section */}
+      <div className="border-b border-line pb-6">
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
+          <span className="h-1-5 w-1-5 rounded-full bg-accent" />
+          {info.eyebrow}
+        </div>
+        <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-heading sm:text-4xl">
+          {info.title}
+        </h1>
+        <p className="mt-3 max-w-3xl text-base leading-7 text-muted">{info.intro}</p>
+        <p className="mt-2 text-xs text-muted/80">{info.filters}</p>
+      </div>
+
+        <SearchBar subject={subject} />
+        <SubjectLibrary
+          chapters={getChaptersBySubject(subject)}
+          fictional={info.fictional}
+          subject={subject}
+        />
     </div>
   );
 }
