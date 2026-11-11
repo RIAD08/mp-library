@@ -1,6 +1,8 @@
 import { courseLabel, fictionLabel, type LibraryDocument } from "@/data/placeholders";
 
 export function DocumentCard({ document }: { document: LibraryDocument }) {
+  const kind = document.kind ?? courseLabel;
+
   if (document.href && document.fileName) {
     return (
       <article className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-surface-alt/50 p-4 transition-all hover:bg-surface-alt/80 sm:flex-row sm:items-center">
@@ -10,10 +12,10 @@ export function DocumentCard({ document }: { document: LibraryDocument }) {
               <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
             </svg>
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-accent">
-                {courseLabel} PDF
+                {kind} PDF
               </span>
               {document.contest && (
                 <span className="rounded-md border border-line bg-surface px-2 py-0.5 text-[11px] font-semibold text-muted">
@@ -21,8 +23,11 @@ export function DocumentCard({ document }: { document: LibraryDocument }) {
                 </span>
               )}
             </div>
-            <h3 className="mt-0.5 text-sm font-semibold text-foreground">
-              {document.fileName}
+            <h3
+              className="mt-0.5 break-words text-sm font-semibold text-foreground"
+              title={document.fileName}
+            >
+              {document.title}
             </h3>
             <p className="mt-1 text-xs text-muted">
               Document PDF à consulter ou télécharger.

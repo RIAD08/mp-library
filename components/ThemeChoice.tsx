@@ -123,9 +123,10 @@ export function ThemeChoice() {
             key={choice.id}
             type="button"
             aria-pressed={isSelected}
+            aria-label={`Activer le mode ${choice.label}`}
             onClick={() => applyThemePreference(choice.id)}
             title={`Activer le mode ${choice.label}`}
-            className={`inline-flex min-h-8 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-all ${
+            className={`inline-flex min-h-8 items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-semibold transition-all sm:px-2.5 ${
               isSelected
                 ? "bg-brand text-on-brand shadow-xs"
                 : "text-muted hover:text-foreground hover:bg-background"
@@ -148,7 +149,7 @@ export function ThemeChoice() {
                 <path d="M8 21h8M12 17v4" strokeLinecap="round" />
               </svg>
             )}
-            <span>{choice.label}</span>
+            <span className="hidden sm:inline">{choice.label}</span>
           </button>
         );
       })}

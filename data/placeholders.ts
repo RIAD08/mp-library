@@ -2,15 +2,14 @@ import { physiqueCourses } from "@/data/physique-courses";
 
 /**
  * Types et structures de données pour les chapitres du site.
- * Les Mathématiques utilisent des catégories du programme MP :
+ * Les Mathématiques sont organisées en deux catégories principales :
  *   - Analyse
  *   - Algèbre
- *   - Probabilités
  *
  * Les chapitres Mathématiques actuellement intégrés pointent vers des
  * documents réels au format PDF.
  */
-export type MathCategory = "Analyse" | "Algèbre" | "Probabilités";
+export type MathCategory = "Analyse" | "Algèbre";
 
 export const fictionLabel = "Exemple fictif";
 export const courseLabel = "Cours";
@@ -19,6 +18,7 @@ export const contests = ["CCP"] as const;
 
 export type Contest = (typeof contests)[number];
 export type SubjectId = "maths" | "physique";
+export type DocumentKind = "Cours" | "Résumé" | "Exercice" | "Correction";
 
 export type LibraryDocument = {
   id: string;
@@ -26,19 +26,23 @@ export type LibraryDocument = {
   contest: Contest | null;
   href?: string;
   fileName?: string;
+  /** Nature réelle du document, vérifiée dans le PDF. */
+  kind?: DocumentKind;
 };
 
 export type LibraryChapter = {
   id: string;
   subject: SubjectId;
   /**
-   * For Mathématiques chapters we now indicate the curriculum category.
-   * It can be "Analyse", "Algèbre" or "Probabilités". For Physique chapters the field is undefined.
+   * Catégorie de programme pour les chapitres de Mathématiques :
+   * "Analyse" ou "Algèbre". Le champ reste indéfini pour la Physique.
    */
   category?: MathCategory;
   title: string;
   description: string;
   fictional: boolean;
+  /** Nature dominante des documents du chapitre. */
+  kind?: DocumentKind;
   documents: LibraryDocument[];
 };
 
@@ -50,15 +54,19 @@ const mathsChapters: LibraryChapter[] = [
     subject: "maths",
     category: "Algèbre",
     title: "Réduction des endomorphismes",
-    description: "Cours d'Algèbre – Réduction des endomorphismes (CCP).",
+    description:
+      "Fiche de révision rigoureuse sur la réduction des endomorphismes (CPGE MP).",
     fictional: false,
+    kind: "Résumé",
+    // Le PDF indique « Préparation CNC & CCINP » : aucun badge CCP n'est revendiqué.
     documents: [
       {
         id: "REDUCTION_DES_ENDOMORPHISME.pdf",
         title: "Réduction des endomorphismes",
-        contest: "CCP",
+        contest: null,
         href: "/documents/maths/Alg%C3%A8bre/REDUCTION_DES_ENDOMORPHISME.pdf",
         fileName: "REDUCTION_DES_ENDOMORPHISME.pdf",
+        kind: "Résumé",
       },
     ],
   },
@@ -67,15 +75,19 @@ const mathsChapters: LibraryChapter[] = [
     subject: "maths",
     category: "Algèbre",
     title: "Algèbre linéaire",
-    description: "Cours d'Algèbre – Algèbre linéaire (CCP).",
+    description:
+      "Résumé de cours d'algèbre linéaire pour la filière MP.",
     fictional: false,
+    kind: "Résumé",
+    // Le PDF ne mentionne aucun concours : aucun badge n'est revendiqué.
     documents: [
       {
         id: "Resume_-_Algebre_lineaire.pdf",
         title: "Algèbre linéaire",
-        contest: "CCP",
+        contest: null,
         href: "/documents/maths/Alg%C3%A8bre/Resume_-_Algebre_lineaire.pdf",
         fileName: "Resume_-_Algebre_lineaire.pdf",
+        kind: "Résumé",
       },
     ],
   },
@@ -85,15 +97,19 @@ const mathsChapters: LibraryChapter[] = [
     subject: "maths",
     category: "Analyse",
     title: "Intégrales à paramètre",
-    description: "Cours d'Analyse – Intégrales à paramètre (CCP).",
+    description:
+      "Résumé de cours sur les intégrales à paramètre pour la filière MP.",
     fictional: false,
+    kind: "Résumé",
+    // Le PDF ne mentionne aucun concours : aucun badge n'est revendiqué.
     documents: [
       {
         id: "Résumé_-_Intégrales_à_paramètre.pdf",
         title: "Intégrales à paramètre",
-        contest: "CCP",
+        contest: null,
         href: "/documents/maths/Analyse/R%C3%A9sum%C3%A9_-_Int%C3%A9grales_%C3%A0_param%C3%A8tre.pdf",
         fileName: "Résumé_-_Intégrales_à_paramètre.pdf",
+        kind: "Résumé",
       },
     ],
   },
@@ -103,8 +119,11 @@ const mathsChapters: LibraryChapter[] = [
     subject: "maths",
     category: "Algèbre",
     title: "Espaces préhilbertiens réels",
-    description: "Cours d'Algèbre – Espaces préhilbertiens réels (CCP).",
+    description:
+      "Résumé structuré sur les espaces préhilbertiens réels (CPGE MP/MP*).",
     fictional: false,
+    kind: "Résumé",
+    // Le PDF indique « Préparation CCP/CCINP » : le badge CCP est donc attesté.
     documents: [
       {
         id: "RESUME_Espaces_préhilbertiens_réels.pdf",
@@ -112,6 +131,7 @@ const mathsChapters: LibraryChapter[] = [
         contest: "CCP",
         href: "/documents/maths/Alg%C3%A8bre/RESUME_Espaces_pr%C3%A9hilbertiens_r%C3%A9els.pdf",
         fileName: "RESUME_Espaces_préhilbertiens_réels.pdf",
+        kind: "Résumé",
       },
     ],
   },
@@ -120,15 +140,19 @@ const mathsChapters: LibraryChapter[] = [
     subject: "maths",
     category: "Algèbre",
     title: "Géométrie euclidienne",
-    description: "Cours d'Algèbre – Géométrie euclidienne (CCP).",
+    description:
+      "Version condensée et corrigée de géométrie euclidienne (MP/MP*).",
     fictional: false,
+    kind: "Résumé",
+    // Le PDF cite « MP/MP*, CNC, CCINP » : aucun badge CCP n'est revendiqué.
     documents: [
       {
         id: "RESUME_GEOMETRIE_EUCLIDIENNE.pdf",
         title: "Géométrie euclidienne",
-        contest: "CCP",
+        contest: null,
         href: "/documents/maths/Alg%C3%A8bre/RESUME_GEOMETRIE_EUCLIDIENNE.pdf",
         fileName: "RESUME_GEOMETRIE_EUCLIDIENNE.pdf",
+        kind: "Résumé",
       },
     ],
   },
@@ -141,6 +165,7 @@ const physiqueChapters: LibraryChapter[] = physiqueCourses.map((course) => ({
   title: course.title,
   description: `Fichier d'origine : ${course.fileName}. Ce cours n'est pas classé CCP.`,
   fictional: false,
+  kind: "Cours",
   documents: [
     {
       id: course.fileName,
@@ -148,6 +173,7 @@ const physiqueChapters: LibraryChapter[] = physiqueCourses.map((course) => ({
       contest: null,
       href: course.href,
       fileName: course.fileName,
+      kind: "Cours",
     },
   ],
 }));

@@ -22,12 +22,12 @@ export default function Home() {
           <span className="h-1.5 w-1.5 rounded-full bg-accent" />
           CPGE Maroc · Filière MP & MP*
         </div>
-        <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-heading sm:text-5xl sm:leading-tight">
+        <h1 className="mt-4 text-[2rem] font-extrabold leading-tight tracking-tight text-heading sm:text-5xl sm:leading-tight">
           L&apos;excellence académique pour les préparationnaires
         </h1>
         <p className="mt-4 text-lg leading-8 text-muted">
           <strong className="text-foreground font-semibold">CPGE Library</strong> rassemble
-          les cours officiels, les résumés et les ressources de référence pour les étudiants
+          les cours, les résumés et les fiches de révision pour les étudiants
           marocains en classes préparatoires. Un accès 100% libre, gratuit et sans distraction.
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center sm:justify-start gap-3">
@@ -125,12 +125,13 @@ export default function Home() {
                 Mathématiques
               </h3>
               <p className="mt-3 text-sm leading-6 text-muted">
-                Analyse et Algèbre avec des cours réels au format PDF. Probabilités et autres
-                chapitres seront ajoutés progressivement.
+                Deux catégories claires — Algèbre et Analyse — avec des fiches de
+                révision réelles au format PDF. D&apos;autres chapitres seront ajoutés
+                progressivement.
               </p>
             </div>
             <div className="mt-6 pt-4 border-t border-line/60 flex items-center justify-between">
-              <span className="text-xs text-muted">Documents réels en cours d&apos;intégration</span>
+              <span className="text-xs text-muted">Fiches PDF consultables et téléchargeables</span>
               <Link
                 href="/maths"
                 className="inline-flex min-h-10 items-center justify-center rounded-lg border border-line bg-surface-alt px-4 text-xs font-semibold text-foreground transition-colors hover:bg-surface"
@@ -140,6 +141,52 @@ export default function Home() {
             </div>
           </article>
         </div>
+      </section>
+
+      {/* Section : POV */}
+      <section aria-labelledby="pov-titre" className="mt-14">
+        <article className="relative overflow-hidden rounded-2xl border border-line bg-surface p-6 shadow-xs sm:p-8">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-accent/10 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-y-0 left-0 w-1 bg-accent sm:w-1.5"
+          />
+
+          <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+            <div className="max-w-2xl">
+              <span className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
+                <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+                Nouvelle section
+              </span>
+              <h2
+                id="pov-titre"
+                className="mt-3 text-2xl font-bold tracking-tight text-heading"
+              >
+                POV
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-muted">
+                Un espace indépendant dédié à des contenus complémentaires et à
+                de nouveaux formats. La page est prête ; les premières
+                ressources seront publiées prochainement, sans contenu fictif.
+              </p>
+            </div>
+
+            <div className="shrink-0 md:text-right">
+              <Link
+                href="/pov"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand px-5 text-sm font-semibold text-on-brand shadow-sm transition-colors hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-brand md:w-auto"
+              >
+                Découvrir POV →
+              </Link>
+              <p className="mt-2 text-xs font-medium text-muted">
+                Aucune ressource publiée pour le moment
+              </p>
+            </div>
+          </div>
+        </article>
       </section>
 
       {/* Section : Concours ciblés */}

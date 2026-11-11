@@ -10,6 +10,8 @@ const links = [
   { href: "/", label: "Accueil" },
   { href: "/maths", label: "Mathématiques" },
   { href: "/physique", label: "Physique" },
+  { href: "/pov", label: "POV" },
+  { href: "/feedback", label: "Feedback" },
 ] as const;
 
 export function SiteHeader() {
@@ -52,9 +54,9 @@ export function SiteHeader() {
             aria-label="Navigation principale"
             className={`${
               open ? "flex" : "hidden"
-            } absolute inset-x-0 top-full flex-col border-b border-line bg-surface px-4 py-4 shadow-lg md:static md:flex md:flex-row md:items-center md:gap-1 md:border-0 md:bg-transparent md:p-0 md:shadow-none`}
+            } absolute inset-x-0 top-full flex-col border-b border-line bg-surface px-4 py-4 shadow-lg lg:static lg:flex lg:flex-row lg:items-center lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none`}
           >
-            <ul className="flex flex-col gap-1.5 md:flex-row md:items-center md:gap-1">
+            <ul className="flex flex-col gap-1.5 lg:flex-row lg:items-center lg:gap-1">
               {links.map((link) => {
                 const active = pathname === link.href;
                 return (
@@ -77,7 +79,7 @@ export function SiteHeader() {
             </ul>
           </nav>
 
-          <div className="h-5 w-px bg-line hidden md:block" aria-hidden="true" />
+          <div className="h-5 w-px bg-line hidden lg:block" aria-hidden="true" />
 
           {/* Theme Selector (3-states) */}
           <ThemeChoice />
@@ -85,7 +87,7 @@ export function SiteHeader() {
           {/* Mobile Menu Button */}
           <button
             type="button"
-            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-line bg-surface p-2 text-foreground hover:bg-background md:hidden focus-visible:outline-2 focus-visible:outline-brand"
+            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-line bg-surface p-2 text-foreground hover:bg-background lg:hidden focus-visible:outline-2 focus-visible:outline-brand"
             aria-expanded={open}
             aria-controls="navigation-principale"
             aria-label={open ? "Fermer le menu de navigation" : "Ouvrir le menu de navigation"}

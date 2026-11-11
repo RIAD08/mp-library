@@ -405,7 +405,14 @@ export function FeedbackForm() {
       {/* Honeypot: hidden from users and assistive technologies, left empty by humans. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-[9999px] h-px w-px overflow-hidden"
+        style={{
+          position: "absolute",
+          left: "-9999px",
+          top: 0,
+          width: "1px",
+          height: "1px",
+          overflow: "hidden",
+        }}
       >
         <label htmlFor="feedback-website">Site web</label>
         <input

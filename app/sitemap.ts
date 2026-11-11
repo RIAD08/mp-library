@@ -7,5 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: siteUrl },
     { url: `${siteUrl}/maths` },
     { url: `${siteUrl}/physique` },
+    { url: `${siteUrl}/pov` },
+    { url: `${siteUrl}/feedback` },
   ];
 }

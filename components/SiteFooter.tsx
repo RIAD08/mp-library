@@ -11,8 +11,8 @@ export function SiteFooter() {
             <CpgeLogo compact />
             <p className="max-w-md text-sm leading-6 text-muted">
               Bibliothèque scientifique libre et collaborative pour les étudiants
-              marocains en CPGE (filières MP et MP*). Cours complets, résumés
-              rigoureux et annales de concours pour un accès équitable au savoir.
+              marocains en CPGE (filières MP et MP*). Cours, résumés rigoureux
+              et fiches de révision pour un accès équitable au savoir.
             </p>
             <div className="pt-1">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
@@ -22,10 +22,10 @@ export function SiteFooter() {
             </div>
           </div>
 
-          {/* Column 2: Matières */}
+          {/* Column 2: Bibliothèque */}
           <div>
             <h3 className="text-sm font-semibold uppercase tracking-wider text-heading">
-              Matières
+              Bibliothèque
             </h3>
             <ul className="mt-3 space-y-2 text-sm">
               <li>
@@ -42,6 +42,14 @@ export function SiteFooter() {
                   className="text-muted transition-colors hover:text-brand"
                 >
                   Mathématiques (Analyse, Algèbre)
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/pov"
+                  className="text-muted transition-colors hover:text-brand"
+                >
+                  POV (nouvelle section)
                 </Link>
               </li>
             </ul>
@@ -65,6 +73,9 @@ export function SiteFooter() {
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-line pt-6 text-xs text-muted sm:flex-row">
           <p>© 2026 CPGE Library · Développé pour les préparationnaires du Maroc.</p>
           <p className="flex items-center gap-4">
+            <Link href="/feedback" className="transition-colors hover:text-brand">
+              Votre avis
+            </Link>
             <span>Accessible à tous · Sans publicité</span>
           </p>
         </div>

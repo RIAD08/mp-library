@@ -11,12 +11,12 @@ const copy: Record<
   { eyebrow: string; title: string; intro: string; filters: string; fictional: boolean }
 > = {
   maths: {
-    eyebrow: courseLabel,
+    eyebrow: "Fiches & résumés",
     title: "Mathématiques",
     intro:
-      "Les documents de Mathématiques actuellement disponibles sont publiés ci-dessous et peuvent être consultés ou téléchargés. D’autres chapitres seront ajoutés progressivement.",
+      "Les documents de Mathématiques sont organisés en deux catégories : Algèbre et Analyse. Chaque fiche de révision peut être consultée dans le navigateur ou téléchargée.",
     filters:
-      "Le filtre CCP affiche les chapitres classés CCP. Le bouton Tous réaffiche l’ensemble des chapitres.",
+      "Les boutons Algèbre et Analyse filtrent par catégorie. Le filtre CCP ne présente que les documents dont la préparation CCP est attestée par le contenu du PDF.",
     fictional: false,
   },
   physique: {

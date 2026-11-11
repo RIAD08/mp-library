@@ -32,8 +32,10 @@ function countLabel(count: number, fictional: boolean, subject?: SubjectId) {
     }
     return "Aucun cours pour ce filtre. Les 27 cours restent visibles sous « Tous les chapitres ».";
   }
-  if (count === 1) return "1 cours disponible.";
-  return `${count} cours disponibles.`;
+  if (count === 1) {
+    return subject === "maths" ? "1 document disponible." : "1 cours disponible.";
+  }
+  return subject === "maths" ? `${count} documents disponibles.` : `${count} cours disponibles.`;
 }
 
 export function SubjectLibrary({
@@ -113,7 +115,7 @@ export function SubjectLibrary({
       {/* Category tabs – only for Mathématiques */}
       {subject === "maths" && (
         <div className="mt-2 flex flex-wrap gap-2">
-          {(["tous", "Analyse", "Algèbre", "Probabilités"] as const).map((cat) => {
+          {(["tous", "Analyse", "Algèbre"] as const).map((cat) => {
             const selected = category === cat;
             return (
               <button
@@ -160,6 +162,47 @@ export function SubjectLibrary({
           >
             Réafficher tous les cours
           </button>
+        </div>
+      ) : subject === "maths" ? (
+        <div className="mt-6 space-y-10">
+          {(["Algèbre", "Analyse"] as const).map((mathCategory) => {
+            const group = visibleChapters.filter(
+              (chapter) => chapter.category === mathCategory,
+            );
+            if (group.length === 0) return null;
+
+            const groupDocumentCount = group.reduce(
+              (total, chapter) => total + chapter.documents.length,
+              0,
+            );
+            const headingId = `categorie-${mathCategory.toLowerCase()}`;
+
+            return (
+              <section key={mathCategory} aria-labelledby={headingId}>
+                <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2">
+                  <h2
+                    id={headingId}
+                    className="text-lg font-bold tracking-tight text-heading"
+                  >
+                    {mathCategory}
+                  </h2>
+                  <span className="text-xs font-medium text-muted">
+                    {groupDocumentCount} document
+                    {groupDocumentCount > 1 ? "s" : ""}
+                  </span>
+                </div>
+                <div className="mt-4 space-y-4">
+                  {group.map((chapter) => (
+                    <ChapterCard
+                      key={chapter.id}
+                      chapter={chapter}
+                      headingLevel={3}
+                    />
+                  ))}
+                </div>
+              </section>
+            );
+          })}
         </div>
       ) : (
         <div className="mt-6 space-y-4">
