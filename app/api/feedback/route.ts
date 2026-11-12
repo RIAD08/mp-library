@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sendFeedbackEmail, readEmailConfig } from "@/lib/feedback-email";
+import {
+  feedbackNotifierConfigured,
+  sendFeedbackNotification,
+} from "@/lib/feedback-notifier";
 import {
   assertFeedbackAllowed,
   feedbackDatabaseConfigured,
@@ -126,10 +129,9 @@ export async function POST(request: NextRequest) {
     return unavailable();
   }
 
-  const emailConfig = readEmailConfig();
-  if (!emailConfig) {
+  if (!feedbackNotifierConfigured()) {
     try {
-      await recordEmailResult(stored.id, "failed", "Configuration email incomplète");
+      await recordEmailResult(stored.id, "failed", "Notification non configurée");
     } catch (error) {
       console.error("[feedback] status update failed", error instanceof Error ? error.name : "error");
     }
@@ -144,7 +146,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    await sendFeedbackEmail(validation.value, stored.createdAt, emailConfig);
+    await sendFeedbackNotification(validation.value, stored);
   } catch (error) {
     const reason = error instanceof Error ? error.message : "Échec d'envoi";
     try {
