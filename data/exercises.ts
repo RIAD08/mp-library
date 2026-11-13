@@ -1,4 +1,6 @@
-import { physiqueCourses } from "@/data/physique-courses";
+import { physiqueCourses, type PhysicsChapter } from "@/data/physique-courses";
+
+export type { PhysicsChapter };
 
 /**
  * Catalogue des exercices.
@@ -8,19 +10,20 @@ import { physiqueCourses } from "@/data/physique-courses";
  * annoncée si le fichier correspondant n'existe pas.
  *
  * Pour publier un exercice : ajouter le PDF dans `public/documents/exercices/`
- * puis un objet `Exercise` dans le tableau `exercises` ci-dessous.
+ * puis un objet `Exercise` dans le tableau `exercises` ci-dessous. Le typage et
+ * la validation au build refusent toute catégorie, tout concours ou tout
+ * chemin PDF invalide.
  */
 
 export const exerciseCompetitions = ["CNC", "CCINP", "CCP"] as const;
 export type ExerciseCompetition = (typeof exerciseCompetitions)[number];
 
-export type ExerciseSubject = "maths" | "physique";
-export type MathCategory = "Analyse" | "Algèbre";
+export const mathCategories = ["Analyse", "Algèbre"] as const;
+export type MathCategory = (typeof mathCategories)[number];
+
 export type ExerciseFiliere = "MP" | "MP*";
 
-/** Chapitres de physique repris des 27 cours réellement présents sur le site. */
-export type PhysicsChapter = (typeof physiqueCourses)[number]["title"];
-
+/** Chapitres de physique alignés sur les 27 cours réellement publiés. */
 export const physicsChapterTitles: PhysicsChapter[] = physiqueCourses.map(
   (course) => course.title,
 );
@@ -31,12 +34,9 @@ export type ExercisePdf = {
   fileName: string;
 };
 
-export type Exercise = {
+type ExerciseFields = {
   id: string;
   title: string;
-  subject: ExerciseSubject;
-  /** « Analyse » ou « Algèbre » pour les maths, chapitre de physique sinon. */
-  category: MathCategory | PhysicsChapter;
   competition: ExerciseCompetition;
   year?: number;
   filiere?: ExerciseFiliere;
@@ -47,6 +47,24 @@ export type Exercise = {
   correction?: ExercisePdf;
   description?: string;
 };
+
+/**
+ * Un exercice de mathématiques ne peut utiliser qu'une catégorie de
+ * mathématiques, un exercice de physique qu'un chapitre de physique existant.
+ * L'union discriminée rend ces combinaisons invalides impossibles à compiler.
+ */
+export type MathsExercise = ExerciseFields & {
+  subject: "maths";
+  category: MathCategory;
+};
+
+export type PhysicsExercise = ExerciseFields & {
+  subject: "physique";
+  category: PhysicsChapter;
+};
+
+export type Exercise = MathsExercise | PhysicsExercise;
+export type ExerciseSubject = Exercise["subject"];
 
 /**
  * Aucun énoncé n'est encore publié : le tableau reste vide volontairement.

@@ -2,8 +2,29 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BreadcrumbJsonLd } from "@/components/BreadcrumbJsonLd";
 import { ExerciseLibrary } from "@/components/ExerciseLibrary";
-import { exercises, hasPublishedExercises } from "@/data/exercises";
+import {
+  exerciseCompetitions,
+  exercises,
+  hasPublishedExercises,
+  mathCategories,
+  physicsChapterTitles,
+} from "@/data/exercises";
+import { assertExerciseDocuments } from "@/lib/exercise-documents.server";
+import { assertExerciseSchema } from "@/lib/exercise-schema";
 import { pageMetadata } from "@/lib/seo";
+
+/**
+ * Validations exécutées à la génération statique de la page :
+ * une catégorie, un concours ou un chemin de PDF invalide fait échouer le build
+ * avec un message nommant l'exercice concerné, au lieu de faire disparaître
+ * l'exercice de l'interface.
+ */
+assertExerciseSchema(exercises, {
+  mathCategories,
+  physicsChapters: physicsChapterTitles,
+  competitions: exerciseCompetitions,
+});
+assertExerciseDocuments(exercises);
 
 export const metadata: Metadata = pageMetadata({
   title: "Exercices CPGE MP/MP* — CNC, CCINP, CCP",

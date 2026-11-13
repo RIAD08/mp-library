@@ -5,10 +5,16 @@ import { ExerciseCard } from "@/components/ExerciseCard";
 import { SearchBar } from "@/components/SearchBar";
 import {
   exerciseCompetitions,
+  mathCategories,
   physicsChapterTitles,
   type Exercise,
   type MathCategory,
 } from "@/data/exercises";
+import {
+  getExerciseViewState,
+  groupExerciseResults,
+  type ExerciseGroup,
+} from "@/lib/exercise-groups";
 import {
   applyExerciseFilters,
   initialExerciseFilters,
@@ -16,8 +22,6 @@ import {
   sortExercises,
   type ExerciseFilterState,
 } from "@/lib/exercise-filter";
-
-const mathCategories: MathCategory[] = ["Analyse", "Algèbre"];
 
 const subjectOptions = [
   { id: "tous", label: "Toutes les matières" },
@@ -54,6 +58,32 @@ function countLabel(count: number) {
   if (count === 0) return "Aucun exercice affiché.";
   if (count === 1) return "1 exercice affiché.";
   return `${count} exercices affichés.`;
+}
+
+/**
+ * Un groupe de catégorie n'est rendu que s'il contient au moins un exercice :
+ * la fonction de regroupement ne renvoie jamais de groupe vide.
+ */
+function CategoryGroup({ group }: { group: ExerciseGroup<Exercise> }) {
+  const headingId = `section-${slugify(group.category)}`;
+
+  return (
+    <section aria-labelledby={headingId}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line/70 pb-1.5">
+        <h3 id={headingId} className="text-base font-bold text-heading">
+          {group.category}
+        </h3>
+        <span className="text-xs font-medium text-muted">
+          {group.items.length} exercice{group.items.length > 1 ? "s" : ""}
+        </span>
+      </div>
+      <div className="mt-4 space-y-4">
+        {group.items.map((exercise) => (
+          <ExerciseCard key={exercise.id} exercise={exercise} />
+        ))}
+      </div>
+    </section>
+  );
 }
 
 export function ExerciseLibrary({ items }: { items: Exercise[] }) {
@@ -97,14 +127,15 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
 
   const mathsCounts = useMemo(
     () =>
-      Object.fromEntries(
-        mathCategories.map((category) => [
-          category,
-          items.filter(
-            (item) => item.subject === "maths" && item.category === category,
-          ).length,
-        ]),
-      ) as Record<MathCategory, number>,
+      items.reduce<Record<MathCategory, number>>(
+        (counts, item) => {
+          if (item.subject === "maths") {
+            counts[item.category] += 1;
+          }
+          return counts;
+        },
+        { Analyse: 0, Algèbre: 0 },
+      ),
     [items],
   );
 
@@ -113,34 +144,16 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
     [items],
   );
 
-  const mathGroups = mathCategories
-    .filter((category) => filters.category === "tous" || filters.category === category)
-    .map((category) => ({
-      category,
-      items: filtered.filter(
-        (item) => item.subject === "maths" && item.category === category,
-      ),
-    }));
+  const sections = useMemo(
+    () =>
+      groupExerciseResults(filtered, {
+        mathCategories,
+        physicsChapters: physicsChapterTitles,
+      }),
+    [filtered],
+  );
 
-  const physicsOrder = (category: string) => {
-    const index = physicsChapterTitles.indexOf(category as (typeof physicsChapterTitles)[number]);
-    return index === -1 ? Number.MAX_SAFE_INTEGER : index;
-  };
-
-  const physicsGroups = uniqueSorted(
-    filtered.filter((item) => item.subject === "physique").map((item) => item.category),
-  )
-    .sort((a, b) => physicsOrder(a) - physicsOrder(b))
-    .map((category) => ({
-      category,
-      items: filtered.filter(
-        (item) => item.subject === "physique" && item.category === category,
-      ),
-    }));
-
-  const showMaths = filters.subject !== "physique";
-  const showPhysics = filters.subject !== "maths";
-  const hasResults = filtered.length > 0;
+  const viewState = getExerciseViewState(items.length, filtered.length);
 
   function update(patch: Partial<ExerciseFilterState>) {
     setFilters((current) => ({ ...current, ...patch }));
@@ -324,7 +337,7 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line/70 pt-3">
           <p aria-live="polite" className="text-xs font-medium text-muted">
-            {items.length === 0
+            {viewState === "no-exercises"
               ? "Aucun exercice publié pour le moment."
               : countLabel(filtered.length)}
           </p>
@@ -342,31 +355,9 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
 
       {/* Résultats */}
       <div id="resultats-exercices" className="mt-8">
-        {!hasResults ? (
-          <div className="rounded-2xl border border-dashed border-line bg-surface p-8 text-center">
-            <p className="text-sm font-semibold text-foreground">
-              {items.length === 0
-                ? "Aucun exercice n'est encore publié"
-                : "Aucun exercice ne correspond à cette sélection"}
-            </p>
-            <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-muted">
-              {items.length === 0
-                ? "La banque d'exercices est en cours de constitution. Les énoncés et corrigés seront ajoutés progressivement, uniquement à partir de documents réels. Aucun contenu fictif n'est affiché."
-                : "Modifiez la recherche ou les filtres pour afficher d'autres exercices."}
-            </p>
-            {items.length > 0 && isFiltering(filters) && (
-              <button
-                type="button"
-                onClick={reset}
-                className="mt-4 inline-flex min-h-9 items-center justify-center rounded-lg bg-brand px-4 text-xs font-semibold text-on-brand hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-brand"
-              >
-                Réinitialiser les filtres
-              </button>
-            )}
-          </div>
-        ) : (
+        {viewState === "results" ? (
           <div className="space-y-10">
-            {showMaths && (
+            {sections.maths.length > 0 && (
               <section aria-labelledby="section-maths">
                 <div className="border-b border-line pb-2">
                   <h2 id="section-maths" className="text-xl font-bold tracking-tight text-heading">
@@ -374,34 +365,14 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
                   </h2>
                 </div>
                 <div className="mt-6 space-y-8">
-                  {mathGroups.map((group) => (
-                    <section key={group.category} aria-labelledby={`section-${slugify(group.category)}`}>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line/70 pb-1.5">
-                        <h3 id={`section-${slugify(group.category)}`} className="text-base font-bold text-heading">
-                          {group.category}
-                        </h3>
-                        <span className="text-xs font-medium text-muted">
-                          {group.items.length} exercice{group.items.length > 1 ? "s" : ""}
-                        </span>
-                      </div>
-                      {group.items.length === 0 ? (
-                        <p className="mt-3 text-sm text-muted">
-                          Aucun exercice de {group.category.toLowerCase()} publié pour le moment.
-                        </p>
-                      ) : (
-                        <div className="mt-4 space-y-4">
-                          {group.items.map((exercise) => (
-                            <ExerciseCard key={exercise.id} exercise={exercise} />
-                          ))}
-                        </div>
-                      )}
-                    </section>
+                  {sections.maths.map((group) => (
+                    <CategoryGroup key={group.category} group={group} />
                   ))}
                 </div>
               </section>
             )}
 
-            {showPhysics && physicsGroups.length > 0 && (
+            {sections.physics.length > 0 && (
               <section aria-labelledby="section-physique">
                 <div className="border-b border-line pb-2">
                   <h2 id="section-physique" className="text-xl font-bold tracking-tight text-heading">
@@ -409,38 +380,33 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
                   </h2>
                 </div>
                 <div className="mt-6 space-y-8">
-                  {physicsGroups.map((group) => (
-                    <section key={group.category} aria-labelledby={`section-${slugify(group.category)}`}>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line/70 pb-1.5">
-                        <h3 id={`section-${slugify(group.category)}`} className="text-base font-bold text-heading">
-                          {group.category}
-                        </h3>
-                        <span className="text-xs font-medium text-muted">
-                          {group.items.length} exercice{group.items.length > 1 ? "s" : ""}
-                        </span>
-                      </div>
-                      <div className="mt-4 space-y-4">
-                        {group.items.map((exercise) => (
-                          <ExerciseCard key={exercise.id} exercise={exercise} />
-                        ))}
-                      </div>
-                    </section>
+                  {sections.physics.map((group) => (
+                    <CategoryGroup key={group.category} group={group} />
                   ))}
                 </div>
               </section>
             )}
-
-            {showPhysics && physicsGroups.length === 0 && items.some((item) => item.subject === "physique") && (
-              <section aria-labelledby="section-physique-vide">
-                <div className="border-b border-line pb-2">
-                  <h2 id="section-physique-vide" className="text-xl font-bold tracking-tight text-heading">
-                    Physique (PC)
-                  </h2>
-                </div>
-                <p className="mt-3 text-sm text-muted">
-                  Aucun exercice de physique publié pour le moment.
-                </p>
-              </section>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-line bg-surface p-8 text-center">
+            <p className="text-sm font-semibold text-foreground">
+              {viewState === "no-exercises"
+                ? "Aucun exercice n'est encore publié"
+                : "Aucun exercice ne correspond à cette sélection"}
+            </p>
+            <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-muted">
+              {viewState === "no-exercises"
+                ? "La banque d'exercices est en cours de constitution. Les énoncés et corrigés seront ajoutés progressivement, uniquement à partir de documents réels. Aucun contenu fictif n'est affiché."
+                : "Modifiez la recherche ou les filtres pour afficher d'autres exercices."}
+            </p>
+            {viewState === "no-matches" && isFiltering(filters) && (
+              <button
+                type="button"
+                onClick={reset}
+                className="mt-4 inline-flex min-h-9 items-center justify-center rounded-lg bg-brand px-4 text-xs font-semibold text-on-brand hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-brand"
+              >
+                Réinitialiser les filtres
+              </button>
             )}
           </div>
         )}
