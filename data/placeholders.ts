@@ -158,6 +158,27 @@ const mathsChapters: LibraryChapter[] = [
     ],
   },
   {
+    id: "maths-analyse-suites-series-fonctions",
+    subject: "maths",
+    category: "Analyse",
+    title: "Suites et séries de fonctions",
+    description:
+      "Fiche de synthèse sur les suites et séries de fonctions : convergences simple, uniforme et normale, continuité, dérivation et intégration terme à terme (MP).",
+    fictional: false,
+    kind: "Résumé",
+    // Le PDF ne mentionne aucun concours : aucun badge n'est revendiqué.
+    documents: [
+      {
+        id: "RESUME_Suites_et_series_de_fonctions.pdf",
+        title: "Suites et séries de fonctions",
+        contest: null,
+        href: "/documents/maths/Analyse/RESUME_Suites_et_series_de_fonctions.pdf",
+        fileName: "RESUME_Suites_et_series_de_fonctions.pdf",
+        kind: "Résumé",
+      },
+    ],
+  },
+  {
     id: "maths-analyse-equations-differentielles",
     subject: "maths",
     category: "Analyse",
