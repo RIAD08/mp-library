@@ -1,13 +1,17 @@
 import type { MetadataRoute } from "next";
 
-const siteUrl = "https://mp-library-riad08.vercel.app";
+import { SITE_URL } from "@/lib/seo";
 
+/**
+ * Only public, indexable pages are listed here.
+ * `/feedback` is intentionally excluded: it is a utility page served with
+ * `noindex, follow` (see `app/feedback/page.tsx`).
+ */
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
-    { url: siteUrl },
-    { url: `${siteUrl}/maths` },
-    { url: `${siteUrl}/physique` },
-    { url: `${siteUrl}/pov` },
-    { url: `${siteUrl}/feedback` },
+    { url: SITE_URL },
+    { url: `${SITE_URL}/maths` },
+    { url: `${SITE_URL}/physique` },
+    { url: `${SITE_URL}/pov` },
   ];
 }

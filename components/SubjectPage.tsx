@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BreadcrumbJsonLd } from "@/components/BreadcrumbJsonLd";
 import { SubjectLibrary } from "@/components/SubjectLibrary";
 import {
   courseLabel,
@@ -35,6 +36,12 @@ export function SubjectPage({ subject }: { subject: SubjectId }) {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+      <BreadcrumbJsonLd
+        items={[
+          { name: "Accueil", path: "/" },
+          { name: info.title, path: `/${subject}` },
+        ]}
+      />
       {/* Breadcrumb */}
       <nav aria-label="Fil d'Ariane" className="mb-4">
         <ol className="flex items-center gap-2 text-xs text-muted">

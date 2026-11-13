@@ -1,17 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { contests } from "@/data/placeholders";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: {
-    absolute: "CPGE Library — Bibliothèque d'Excellence CPGE MP",
-  },
+export const metadata: Metadata = pageMetadata({
+  title: "CPGE Library — Cours et fiches CPGE MP/MP* au Maroc",
   description:
-    "Bibliothèque scientifique libre pour les étudiants marocains en CPGE, filière MP / MP*. Cours de physique complets, résumés rigoureux et préparation au concours CCP.",
-  alternates: {
-    canonical: "/",
-  },
-};
+    "Bibliothèque gratuite pour les étudiants marocains en CPGE MP/MP* : 27 cours de physique et des fiches de maths (analyse, algèbre) en PDF, sans inscription.",
+  path: "/",
+  absoluteTitle: true,
+});
 
 export default function Home() {
   return (

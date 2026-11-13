@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { FeedbackForm } from "@/components/FeedbackForm";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Votre avis compte",
+export const metadata: Metadata = pageMetadata({
+  title: "Votre avis sur la bibliothèque",
   description:
-    "Partagez votre opinion, vos suggestions ou signalez un problème sur CPGE Library. Chaque retour nous aide à améliorer la plateforme.",
-  alternates: {
-    canonical: "/feedback",
-  },
-};
+    "Partagez votre opinion, vos suggestions ou signalez un problème sur CPGE Library. Chaque retour aide à améliorer la bibliothèque des préparationnaires MP/MP*.",
+  path: "/feedback",
+  // Page utilitaire : accessible aux visiteurs et suivie, mais exclue de l'index.
+  index: false,
+});
 
 export default function FeedbackPage() {
   return (

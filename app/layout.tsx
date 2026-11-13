@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SiteJsonLd } from "@/components/SiteJsonLd";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 const themeInitScript = `(function(){try{var stored=localStorage.getItem("cpge-theme-preference")||localStorage.getItem("mp-library-theme");var pref=(stored==="light"||stored==="dark"||stored==="system")?stored:"system";var resolved="light";if(pref==="system"){var mql=window.matchMedia("(prefers-color-scheme: dark)");resolved=mql.matches?"dark":"light";}else{resolved=pref;}document.documentElement.setAttribute("data-theme",resolved);document.documentElement.setAttribute("data-theme-preference",pref);}catch(e){document.documentElement.setAttribute("data-theme","light");document.documentElement.setAttribute("data-theme-preference","system");}})();`;
 
-const siteUrl = "https://mp-library-riad08.vercel.app";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
   title: {
-    default: "CPGE Library — Bibliothèque d'Excellence CPGE MP",
+    default: "CPGE Library — Cours et fiches CPGE MP/MP* au Maroc",
     template: "%s · CPGE Library",
   },
-  description:
-    "Bibliothèque scientifique libre pour les étudiants marocains en CPGE, filière MP / MP*. Cours de physique complets, résumés rigoureux et préparation aux concours.",
+  description: SITE_DESCRIPTION,
   icons: {
     icon: "/icon.svg",
   },
@@ -44,6 +44,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="flex min-h-full flex-col">
+        <SiteJsonLd />
         <a href="#contenu" className="skip-link">
           Aller au contenu principal
         </a>

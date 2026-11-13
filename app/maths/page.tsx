@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import { SubjectPage } from "@/components/SubjectPage";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Mathématiques",
+export const metadata: Metadata = pageMetadata({
+  title: "Cours de maths CPGE MP/MP* — Analyse & Algèbre",
   description:
-    "Bibliothèque de mathématiques pour CPGE MP / MP*. Résumés réels d'analyse et d'algèbre au format PDF.",
-  alternates: {
-    canonical: "/maths",
-  },
-};
+    "Fiches de maths CPGE MP/MP* au Maroc : résumés PDF d'analyse (intégrales à paramètre) et d'algèbre (réduction, espaces préhilbertiens, géométrie).",
+  path: "/maths",
+});
 
 export default function MathsPage() {
   return <SubjectPage subject="maths" />;

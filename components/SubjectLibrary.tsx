@@ -19,6 +19,14 @@ const filters: { id: Filter; label: string }[] = [
   ...contests.map((contest) => ({ id: contest, label: contest })),
 ];
 
+/** Short factual summaries of the two maths categories, based on the PDFs present. */
+const mathCategoryIntros: Record<MathCategory, string> = {
+  Algèbre:
+    "Fiches de révision d'algèbre pour la CPGE MP/MP* : réduction des endomorphismes, algèbre linéaire, espaces préhilbertiens réels et géométrie euclidienne.",
+  Analyse:
+    "Fiches de révision d'analyse pour la CPGE MP/MP* : résumé de cours sur les intégrales à paramètre.",
+};
+
 function countLabel(count: number, fictional: boolean, subject?: SubjectId) {
   if (fictional) {
     if (count === 0) return "Aucun document d'exemple pour ce filtre.";
@@ -191,6 +199,9 @@ export function SubjectLibrary({
                     {groupDocumentCount > 1 ? "s" : ""}
                   </span>
                 </div>
+                <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">
+                  {mathCategoryIntros[mathCategory]}
+                </p>
                 <div className="mt-4 space-y-4">
                   {group.map((chapter) => (
                     <ChapterCard

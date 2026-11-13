@@ -1,22 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BreadcrumbJsonLd } from "@/components/BreadcrumbJsonLd";
 import { PovResourceCard } from "@/components/PovResourceCard";
 import { povResources } from "@/data/pov";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "POV",
+export const metadata: Metadata = pageMetadata({
+  title: "POV — Ressources complémentaires CPGE MP/MP*",
   description:
-    "Section POV de CPGE Library : un espace indépendant dédié à des contenus complémentaires et à de nouveaux formats pour les préparationnaires MP / MP*.",
-  alternates: {
-    canonical: "/pov",
-  },
-};
+    "POV, l'espace indépendant de CPGE Library pour des contenus complémentaires et de nouveaux formats destinés aux préparationnaires MP/MP*.",
+  path: "/pov",
+});
 
 const resourceCount = povResources.length;
 
 export default function PovPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+      <BreadcrumbJsonLd
+        items={[
+          { name: "Accueil", path: "/" },
+          { name: "POV", path: "/pov" },
+        ]}
+      />
       {/* Breadcrumb */}
       <nav aria-label="Fil d'Ariane" className="mb-4">
         <ol className="flex items-center gap-2 text-xs text-muted">

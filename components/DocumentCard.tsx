@@ -40,6 +40,7 @@ export function DocumentCard({ document }: { document: LibraryDocument }) {
             href={document.href}
             target="_blank"
             rel="noopener noreferrer"
+            aria-label={`Consulter ${document.title} (PDF, nouvel onglet)`}
             className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-brand px-3.5 text-xs font-semibold text-on-brand shadow-xs transition-colors hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-brand"
           >
             <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -51,6 +52,7 @@ export function DocumentCard({ document }: { document: LibraryDocument }) {
           <a
             href={document.href}
             download={document.fileName}
+            aria-label={`Télécharger ${document.title} (PDF)`}
             className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 text-xs font-semibold text-foreground shadow-xs transition-colors hover:bg-surface-alt focus-visible:outline-2 focus-visible:outline-brand"
           >
             <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
