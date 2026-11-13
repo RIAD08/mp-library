@@ -131,7 +131,7 @@ export function ExerciseCard({ exercise }: { exercise: Exercise }) {
             </span>
           )}
         </div>
-        <p className="text-[11px] text-muted">
+        <p className="break-all text-[11px] text-muted">
           Énoncé PDF · {exercise.statement.fileName}
         </p>
       </div>

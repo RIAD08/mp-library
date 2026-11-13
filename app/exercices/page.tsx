@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BreadcrumbJsonLd } from "@/components/BreadcrumbJsonLd";
 import { ExerciseLibrary } from "@/components/ExerciseLibrary";
-import { exercises } from "@/data/exercises";
+import { exercises, hasPublishedExercises } from "@/data/exercises";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -10,6 +10,10 @@ export const metadata: Metadata = pageMetadata({
   description:
     "Exercices de concours pour la CPGE MP/MP* : énoncés et corrigés classés par matière, catégorie, concours et année. Section en cours de constitution.",
   path: "/exercices",
+  // Aucun exercice réel n'est encore publié : page accessible et suivie, mais
+  // non indexée pour éviter une page vide dans les résultats de recherche.
+  // Le drapeau repasse automatiquement à `true` dès le premier exercice.
+  index: hasPublishedExercises,
 });
 
 export default function ExercicesPage() {

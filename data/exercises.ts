@@ -51,22 +51,11 @@ export type Exercise = {
 /**
  * Aucun énoncé n'est encore publié : le tableau reste vide volontairement.
  * L'interface affiche alors des états vides explicites, sans contenu fictif.
+ *
+ * Ce drapeau pilote l'indexation et le sitemap : la page reste accessible et
+ * suivie, mais n'est ni indexée ni annoncée tant qu'aucun exercice réel
+ * n'existe. Il bascule automatiquement dès qu'un exercice est ajouté.
  */
 export const exercises: Exercise[] = [];
 
-export function countExercisesBySubject(items: Exercise[] = exercises) {
-  return {
-    total: items.length,
-    maths: items.filter((item) => item.subject === "maths").length,
-    physique: items.filter((item) => item.subject === "physique").length,
-  };
-}
-
-export function countByMathCategory(
-  category: MathCategory,
-  items: Exercise[] = exercises,
-) {
-  return items.filter(
-    (item) => item.subject === "maths" && item.category === category,
-  ).length;
-}
+export const hasPublishedExercises = exercises.length > 0;

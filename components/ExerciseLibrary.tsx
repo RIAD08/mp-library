@@ -40,6 +40,16 @@ function uniqueSorted(values: string[]) {
   return [...new Set(values)].sort((a, b) => a.localeCompare(b, "fr"));
 }
 
+/** Identifiant DOM valide (sans espaces ni accents) pour les ancres. */
+function slugify(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
 function countLabel(count: number) {
   if (count === 0) return "Aucun exercice affiché.";
   if (count === 1) return "1 exercice affiché.";
@@ -83,6 +93,24 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
   const filtered = useMemo(
     () => sortExercises(applyExerciseFilters(items, filters)),
     [items, filters],
+  );
+
+  const mathsCounts = useMemo(
+    () =>
+      Object.fromEntries(
+        mathCategories.map((category) => [
+          category,
+          items.filter(
+            (item) => item.subject === "maths" && item.category === category,
+          ).length,
+        ]),
+      ) as Record<MathCategory, number>,
+    [items],
+  );
+
+  const physicsCount = useMemo(
+    () => items.filter((item) => item.subject === "physique").length,
+    [items],
   );
 
   const mathGroups = mathCategories
@@ -149,10 +177,7 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
                 Mathématiques · {category}
               </span>
               <span className="mt-0.5 text-xs text-muted">
-                {items.filter((item) => item.subject === "maths" && item.category === category).length} exercice
-                {items.filter((item) => item.subject === "maths" && item.category === category).length > 1
-                  ? "s"
-                  : ""}
+                {mathsCounts[category]} exercice{mathsCounts[category] > 1 ? "s" : ""}
               </span>
             </a>
           ))}
@@ -166,8 +191,7 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
               Physique (PC)
             </span>
             <span className="mt-0.5 text-xs text-muted">
-              {items.filter((item) => item.subject === "physique").length} exercice
-              {items.filter((item) => item.subject === "physique").length > 1 ? "s" : ""} ·{" "}
+              {physicsCount} exercice{physicsCount > 1 ? "s" : ""} ·{" "}
               {physicsChapterTitles.length} chapitres du programme
             </span>
           </a>
@@ -351,9 +375,9 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
                 </div>
                 <div className="mt-6 space-y-8">
                   {mathGroups.map((group) => (
-                    <section key={group.category} aria-labelledby={`section-${group.category}`}>
+                    <section key={group.category} aria-labelledby={`section-${slugify(group.category)}`}>
                       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line/70 pb-1.5">
-                        <h3 id={`section-${group.category}`} className="text-base font-bold text-heading">
+                        <h3 id={`section-${slugify(group.category)}`} className="text-base font-bold text-heading">
                           {group.category}
                         </h3>
                         <span className="text-xs font-medium text-muted">
@@ -386,9 +410,9 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
                 </div>
                 <div className="mt-6 space-y-8">
                   {physicsGroups.map((group) => (
-                    <section key={group.category} aria-labelledby={`section-${group.category}`}>
+                    <section key={group.category} aria-labelledby={`section-${slugify(group.category)}`}>
                       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line/70 pb-1.5">
-                        <h3 id={`section-${group.category}`} className="text-base font-bold text-heading">
+                        <h3 id={`section-${slugify(group.category)}`} className="text-base font-bold text-heading">
                           {group.category}
                         </h3>
                         <span className="text-xs font-medium text-muted">
