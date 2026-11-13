@@ -22,9 +22,11 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
-  // Balise Google Search Console : ajouter ici
-  // verification: { google: "CODE_FOURNI_PAR_L_UTILISATEUR" }
-  // seulement après réception du contenu exact de content="...".
+  // Vérification de propriété Google Search Console (propriété URL-prefix).
+  // Next.js génère : <meta name="google-site-verification" content="…" />
+  verification: {
+    google: "dszztKmlN89GlrI1neaZGrboj5TZsfuQC3RxN1ENZ3o",
+  },
 };
 
 export default function RootLayout({
