@@ -10,6 +10,7 @@ const links = [
   { href: "/", label: "Accueil" },
   { href: "/maths", label: "Mathématiques" },
   { href: "/physique", label: "Physique" },
+  { href: "/exercices", label: "Exercices" },
   { href: "/pov", label: "POV" },
   { href: "/feedback", label: "Feedback" },
 ] as const;

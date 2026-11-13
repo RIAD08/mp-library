@@ -46,6 +46,14 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link
+                  href="/exercices"
+                  className="text-muted transition-colors hover:text-brand"
+                >
+                  Exercices (CNC, CCINP, CCP)
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/pov"
                   className="text-muted transition-colors hover:text-brand"
                 >
