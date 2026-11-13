@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: SITE_URL },
     { url: `${SITE_URL}/maths` },
     { url: `${SITE_URL}/physique` },
+    { url: `${SITE_URL}/exercices` },
     { url: `${SITE_URL}/pov` },
   ];
 }
