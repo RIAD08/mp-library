@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata: Metadata = pageMetadata({
   title: "Cours de maths CPGE MP/MP* — Analyse & Algèbre",
   description:
-    "Fiches de maths CPGE MP/MP* au Maroc : résumés PDF d'analyse (intégrales à paramètre) et d'algèbre (réduction, espaces préhilbertiens, géométrie).",
+    "Résumés maths MP/MP* : analyse (intégrales, séries entières et de fonctions, équations différentielles) et algèbre (réduction, espaces préhilbertiens, géométrie).",
   path: "/maths",
 });
 

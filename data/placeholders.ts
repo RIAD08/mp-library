@@ -91,7 +91,30 @@ const mathsChapters: LibraryChapter[] = [
       },
     ],
   },
-  // Analyse PDF chapters (real documents)
+  // Analyse PDF chapters (real documents), in the pedagogical order of the MP
+  // programme: intégrales généralisées, intégrales à paramètre, séries
+  // entières, équations différentielles linéaires.
+  {
+    id: "maths-analyse-integrales-generalisees",
+    subject: "maths",
+    category: "Analyse",
+    title: "Intégrales généralisées",
+    description:
+      "Fiche de cours complète sur les intégrales généralisées : convergence, critères de comparaison et fonctions intégrables (CPGE MP).",
+    fictional: false,
+    kind: "Résumé",
+    // Le PDF ne mentionne aucun concours : aucun badge n'est revendiqué.
+    documents: [
+      {
+        id: "RESUME_Integrales_generalisees.pdf",
+        title: "Intégrales généralisées",
+        contest: null,
+        href: "/documents/maths/Analyse/RESUME_Integrales_generalisees.pdf",
+        fileName: "RESUME_Integrales_generalisees.pdf",
+        kind: "Résumé",
+      },
+    ],
+  },
   {
     id: "maths-analyse-integrales-parametre",
     subject: "maths",
@@ -109,6 +132,70 @@ const mathsChapters: LibraryChapter[] = [
         contest: null,
         href: "/documents/maths/Analyse/R%C3%A9sum%C3%A9_-_Int%C3%A9grales_%C3%A0_param%C3%A8tre.pdf",
         fileName: "Résumé_-_Intégrales_à_paramètre.pdf",
+        kind: "Résumé",
+      },
+    ],
+  },
+  {
+    id: "maths-analyse-series-entieres",
+    subject: "maths",
+    category: "Analyse",
+    title: "Séries entières",
+    description:
+      "Résumé détaillé sur les séries entières : rayon de convergence, régularité de la somme et développements en série entière (CPGE MP).",
+    fictional: false,
+    kind: "Résumé",
+    // Le PDF ne mentionne aucun concours : aucun badge n'est revendiqué.
+    documents: [
+      {
+        id: "RESUME_Series_entieres.pdf",
+        title: "Séries entières",
+        contest: null,
+        href: "/documents/maths/Analyse/RESUME_Series_entieres.pdf",
+        fileName: "RESUME_Series_entieres.pdf",
+        kind: "Résumé",
+      },
+    ],
+  },
+  {
+    id: "maths-analyse-suites-series-fonctions",
+    subject: "maths",
+    category: "Analyse",
+    title: "Suites et séries de fonctions",
+    description:
+      "Fiche de synthèse sur les suites et séries de fonctions : convergences simple, uniforme et normale, continuité, dérivation et intégration terme à terme (MP).",
+    fictional: false,
+    kind: "Résumé",
+    // Le PDF ne mentionne aucun concours : aucun badge n'est revendiqué.
+    documents: [
+      {
+        id: "RESUME_Suites_et_series_de_fonctions.pdf",
+        title: "Suites et séries de fonctions",
+        contest: null,
+        href: "/documents/maths/Analyse/RESUME_Suites_et_series_de_fonctions.pdf",
+        fileName: "RESUME_Suites_et_series_de_fonctions.pdf",
+        kind: "Résumé",
+      },
+    ],
+  },
+  {
+    id: "maths-analyse-equations-differentielles",
+    subject: "maths",
+    category: "Analyse",
+    title: "Équations différentielles linéaires",
+    description:
+      "Fiche de révision sur les équations différentielles linéaires : ordre 1 et 2, systèmes, Cauchy–Lipschitz et variation des constantes (Analyse MP).",
+    fictional: false,
+    kind: "Résumé",
+    // Le PDF cite « CNC/CCINP 2027 » ; le site ne délivre un badge que pour
+    // CCP, donc aucun badge n'est revendiqué ici.
+    documents: [
+      {
+        id: "RESUME_Equations_differentielles_lineaires.pdf",
+        title: "Équations différentielles linéaires",
+        contest: null,
+        href: "/documents/maths/Analyse/RESUME_Equations_differentielles_lineaires.pdf",
+        fileName: "RESUME_Equations_differentielles_lineaires.pdf",
         kind: "Résumé",
       },
     ],
