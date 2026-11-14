@@ -24,7 +24,7 @@ const mathCategoryIntros: Record<MathCategory, string> = {
   Algèbre:
     "Fiches de révision d'algèbre pour la CPGE MP/MP* : réduction des endomorphismes, algèbre linéaire, espaces préhilbertiens réels et géométrie euclidienne.",
   Analyse:
-    "Fiches de révision d'analyse pour la CPGE MP/MP* : résumé de cours sur les intégrales à paramètre.",
+    "Fiches de révision d'analyse pour la CPGE MP/MP* : intégrales, séries entières et de fonctions, et équations différentielles.",
 };
 
 function countLabel(count: number, fictional: boolean, subject?: SubjectId) {
