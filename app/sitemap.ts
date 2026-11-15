@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { hasPublishedExercises } from "@/data/exercises";
+import { hasPublishedPovResources } from "@/data/pov";
 import { SITE_URL } from "@/lib/seo";
 
 /**
@@ -9,6 +10,8 @@ import { SITE_URL } from "@/lib/seo";
  * `noindex, follow` (see `app/feedback/page.tsx`).
  * `/exercices` is excluded while no real exercise is published: the page is
  * served with `noindex, follow` until the first exercise exists.
+ * `/pov` follows the same rule: it is excluded until the first real POV
+ * resource is published (see `data/pov.ts`).
  */
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
@@ -16,6 +19,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/maths` },
     { url: `${SITE_URL}/physique` },
     ...(hasPublishedExercises ? [{ url: `${SITE_URL}/exercices` }] : []),
-    { url: `${SITE_URL}/pov` },
+    ...(hasPublishedPovResources ? [{ url: `${SITE_URL}/pov` }] : []),
   ];
 }

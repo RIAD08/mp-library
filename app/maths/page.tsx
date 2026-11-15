@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata: Metadata = pageMetadata({
   title: "Cours de maths CPGE MP/MP* — Analyse & Algèbre",
   description:
-    "Résumés maths MP/MP* : analyse (intégrales, séries entières et de fonctions, équations différentielles) et algèbre (réduction, espaces préhilbertiens, géométrie).",
+    "Résumés de maths MP/MP* : analyse (intégrales, séries entières, équations différentielles) et algèbre (réduction, espaces préhilbertiens, géométrie).",
   path: "/maths",
 });
 

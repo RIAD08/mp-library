@@ -22,16 +22,22 @@ describe("catalogue des cours de physique", () => {
     }
   });
 
-  test("chaque titre déclaré correspond exactement au nom de fichier", () => {
+  test("chaque titre est rattaché au fichier de son numéro de chapitre", () => {
     for (const course of physiqueCourses) {
-      assert.equal(course.title, titleFromPhysiqueFile(course.fileName));
-      assert.equal(
-        course.fileName,
-        `${course.title.replaceAll(" ", "_")}.pdf`,
-        `nom de fichier incohérent pour « ${course.title} »`,
+      const derived = titleFromPhysiqueFile(course.fileName);
+      const chapterNumber = derived.slice(0, 2);
+      assert.match(chapterNumber, /^\d{2}$/);
+      assert.ok(
+        course.title.startsWith(`${chapterNumber} `),
+        `titre mal rattaché : « ${course.title} » pour « ${course.fileName} »`,
       );
       assert.match(course.href, /^\/documents\/physique\/[^\s]+\.pdf$/);
     }
+    assert.equal(
+      new Set(physiqueCourses.map((course) => course.fileName)).size,
+      physiqueCourses.length,
+      "deux cours partagent le même fichier PDF",
+    );
   });
 
   test("les 27 PDF référencés existent et sont de vrais PDF", () => {

@@ -22,3 +22,14 @@ export type PovResource = {
 };
 
 export const povResources: PovResource[] = [];
+
+/**
+ * Drapeau d'indexation de la section POV.
+ *
+ * Tant qu'aucune ressource réelle n'est publiée, `/pov` est une page d'attente
+ * sans contenu consultable : elle est alors servie en `noindex, follow` et
+ * exclue du sitemap. Dès qu'une ressource est ajoutée ci-dessus, la page
+ * redevient automatiquement indexable et réintègre le sitemap, sans autre
+ * modification.
+ */
+export const hasPublishedPovResources = povResources.length > 0;

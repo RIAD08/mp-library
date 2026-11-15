@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BreadcrumbJsonLd } from "@/components/BreadcrumbJsonLd";
 import { PovResourceCard } from "@/components/PovResourceCard";
-import { povResources } from "@/data/pov";
+import { povResources, hasPublishedPovResources } from "@/data/pov";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -10,6 +10,10 @@ export const metadata: Metadata = pageMetadata({
   description:
     "POV, l'espace indépendant de CPGE Library pour des contenus complémentaires et de nouveaux formats destinés aux préparationnaires MP/MP*.",
   path: "/pov",
+  // Page d'attente tant qu'aucune ressource réelle n'est publiée : elle reste
+  // explorable (`follow`) mais n'est pas indexée. Le drapeau repasse à `true`
+  // dès l'ajout d'une ressource dans `data/pov.ts`.
+  index: hasPublishedPovResources,
 });
 
 const resourceCount = povResources.length;
