@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
+import { ConsentBanner } from "@/components/ConsentBanner";
+import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteJsonLd } from "@/components/SiteJsonLd";
+import {
+  ANALYTICS_CONSENT_BOOTSTRAP_SCRIPT,
+  isAnalyticsEnabled,
+} from "@/lib/analytics";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
@@ -44,6 +50,18 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {/*
+          Consent Mode v2 : déclare tous les consentements à « refusé » avant
+          tout chargement de gtag.js. Ce script ne contacte aucun serveur et ne
+          dépose aucun cookie.
+        */}
+        {isAnalyticsEnabled && (
+          <script
+            dangerouslySetInnerHTML={{
+              __html: ANALYTICS_CONSENT_BOOTSTRAP_SCRIPT,
+            }}
+          />
+        )}
       </head>
       <body className="flex min-h-full flex-col">
         <SiteJsonLd />
@@ -55,6 +73,12 @@ export default function RootLayout({
           {children}
         </main>
         <SiteFooter />
+        {isAnalyticsEnabled && (
+          <>
+            <GoogleAnalytics />
+            <ConsentBanner />
+          </>
+        )}
       </body>
     </html>
   );

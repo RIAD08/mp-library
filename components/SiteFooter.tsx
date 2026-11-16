@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ConsentSettingsButton } from "@/components/ConsentSettingsButton";
 import { CpgeLogo } from "@/components/CpgeLogo";
 
 export function SiteFooter() {
@@ -84,6 +85,7 @@ export function SiteFooter() {
             <Link href="/feedback" className="transition-colors hover:text-brand">
               Votre avis
             </Link>
+            <ConsentSettingsButton />
             <span>Accessible à tous · Sans publicité</span>
           </p>
         </div>
