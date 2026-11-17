@@ -49,6 +49,30 @@ export function documentKindLabel(kind: ExerciseDocumentKind): string {
   return kind === "statement" ? "énoncé" : "corrigé";
 }
 
+/** Où se trouve réellement le corrigé d'un document. */
+export type CorrectionLocation = "included" | "separate" | "none";
+
+export function correctionLocation(document: {
+  statement: ExercisePdfLike;
+  correction?: ExercisePdfLike;
+}): CorrectionLocation {
+  if (!document.correction) return "none";
+  return document.correction.href === document.statement.href
+    ? "included"
+    : "separate";
+}
+
+export function correctionLocationLabel(location: CorrectionLocation): string {
+  switch (location) {
+    case "included":
+      return "Corrigé inclus dans le PDF";
+    case "separate":
+      return "Corrigé dans un PDF séparé";
+    default:
+      return "Corrigé non disponible";
+  }
+}
+
 export function findExerciseDocumentIssues(
   items: readonly ExerciseDocumentSource[],
   options: {

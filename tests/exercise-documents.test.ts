@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import {
+  correctionLocation,
+  correctionLocationLabel,
   findExerciseDocumentIssues,
   formatExerciseDocumentIssues,
   isLocalPdfHref,
@@ -195,6 +197,41 @@ describe("findExerciseDocumentIssues", () => {
     );
     assert.equal(issues.length, 1);
     assert.equal(issues[0].exerciseId, "physique-quantique-ccp-2022");
+  });
+});
+
+describe("correctionLocation", () => {
+  test("corrigé dans le même PDF", () => {
+    const item = validItem({
+      correction: {
+        href: "/documents/exercices/maths/cnc-2023.pdf",
+        fileName: "cnc-2023.pdf",
+      },
+    });
+    assert.equal(correctionLocation(item), "included");
+    assert.equal(
+      correctionLocationLabel("included"),
+      "Corrigé inclus dans le PDF",
+    );
+  });
+
+  test("corrigé dans un fichier séparé", () => {
+    const item = validItem({
+      correction: {
+        href: "/documents/exercices/maths/cnc-2023-corrige.pdf",
+        fileName: "cnc-2023-corrige.pdf",
+      },
+    });
+    assert.equal(correctionLocation(item), "separate");
+    assert.equal(
+      correctionLocationLabel("separate"),
+      "Corrigé dans un PDF séparé",
+    );
+  });
+
+  test("aucun corrigé", () => {
+    assert.equal(correctionLocation(validItem()), "none");
+    assert.equal(correctionLocationLabel("none"), "Corrigé non disponible");
   });
 });
 

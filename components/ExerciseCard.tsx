@@ -1,4 +1,8 @@
 import type { Exercise } from "@/data/exercises";
+import {
+  correctionLocation,
+  correctionLocationLabel,
+} from "@/lib/exercise-documents";
 
 const subjectLabel: Record<Exercise["subject"], string> = {
   maths: "Mathématiques",
@@ -53,6 +57,7 @@ export function ExerciseCard({ exercise }: { exercise: Exercise }) {
     exercise.filiere,
     exercise.year ? String(exercise.year) : null,
   ].filter(Boolean);
+  const correctionPlace = correctionLocation(exercise);
 
   return (
     <article className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 shadow-xs transition-colors hover:border-brand/40 sm:p-6">
@@ -78,6 +83,16 @@ export function ExerciseCard({ exercise }: { exercise: Exercise }) {
         {exercise.chapter && exercise.chapter !== exercise.category && (
           <span className="text-[11px] font-medium text-muted">
             {exercise.chapter}
+          </span>
+        )}
+        {exercise.statementNote && (
+          <span className="inline-flex items-center rounded-full border border-accent/40 bg-accent-soft px-2.5 py-0.5 text-[11px] font-medium text-accent">
+            {exercise.statementNote}
+          </span>
+        )}
+        {correctionPlace !== "none" && (
+          <span className="inline-flex items-center rounded-full border border-dashed border-line bg-surface px-2.5 py-0.5 text-[11px] font-medium text-muted">
+            {correctionLocationLabel(correctionPlace)}
           </span>
         )}
       </div>
@@ -120,7 +135,7 @@ export function ExerciseCard({ exercise }: { exercise: Exercise }) {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Consulter le corrigé de ${exercise.title} (PDF, nouvel onglet)`}
-              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-accent"
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-semibold text-on-accent shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-accent"
             >
               <EyeIcon />
               <span>Corrigé</span>

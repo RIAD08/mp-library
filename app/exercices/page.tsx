@@ -29,11 +29,10 @@ assertExerciseDocuments(exercises);
 export const metadata: Metadata = pageMetadata({
   title: "Exercices CPGE MP/MP* — CNC, CCINP, CCP",
   description:
-    "Exercices de concours pour la CPGE MP/MP* : énoncés et corrigés classés par matière, catégorie, concours et année. Section en cours de constitution.",
+    "Extraits de concours CNC et CCINP pour la CPGE MP/MP* : sujets d'analyse, énoncés et corrigés associés, classés par catégorie, concours et année.",
   path: "/exercices",
-  // Aucun exercice réel n'est encore publié : page accessible et suivie, mais
-  // non indexée pour éviter une page vide dans les résultats de recherche.
-  // Le drapeau repasse automatiquement à `true` dès le premier exercice.
+  // La page devient indexable dès qu'un exercice réel est publié ; elle reste
+  // sinon accessible et suivie, mais hors index pour éviter une page vide.
   index: hasPublishedExercises,
 });
 
@@ -72,10 +71,9 @@ export default function ExercicesPage() {
           Exercices
         </h1>
         <p className="mt-3 max-w-3xl text-base leading-7 text-muted">
-          Exercices de concours CNC, CCINP et CCP pour la CPGE MP/MP*. Les
-          documents sont classés par matière, catégorie ou chapitre, concours et
-          année. Chaque fiche indique clairement si un corrigé réel est
-          disponible.
+          Extraits de concours CNC et CCINP pour la CPGE MP/MP*. Les documents
+          sont classés par catégorie, concours et année. Chaque fiche indique
+          clairement si un corrigé réel est disponible.
         </p>
       </div>
 
@@ -86,7 +84,9 @@ export default function ExercicesPage() {
           </strong>{" "}
           seuls des énoncés et corrigés réellement disponibles sont publiés.
           Aucun exercice fictif n&apos;est affiché et aucun corrigé n&apos;est
-          annoncé sans fichier correspondant.
+          annoncé sans fichier correspondant. Chaque fiche correspond à un PDF
+          réel, qui peut regrouper plusieurs exercices : le nombre d&apos;exercices
+          contenu dans chaque document est indiqué dans sa description.
         </p>
       </aside>
 

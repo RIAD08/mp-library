@@ -157,6 +157,13 @@ export function findExerciseSchemaIssues(
       push("champ « description » invalide (chaîne attendue).");
     }
 
+    if (
+      item.statementNote !== undefined &&
+      !isNonEmptyString(item.statementNote)
+    ) {
+      push("champ « statementNote » présent mais vide (chaîne non vide attendue).");
+    }
+
     issues.push(
       ...collectPdfIssues(item.statement, "énoncé").map((message) => ({
         exerciseId: id,

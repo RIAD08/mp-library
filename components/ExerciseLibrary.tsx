@@ -29,14 +29,6 @@ const subjectOptions = [
   { id: "physique", label: "Physique (PC)" },
 ] as const;
 
-const competitionOptions = [
-  { id: "tous", label: "Tous les concours" },
-  ...exerciseCompetitions.map((competition) => ({
-    id: competition,
-    label: competition,
-  })),
-];
-
 const selectClass =
   "mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-foreground shadow-xs focus:border-brand focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
@@ -55,9 +47,9 @@ function slugify(value: string) {
 }
 
 function countLabel(count: number) {
-  if (count === 0) return "Aucun exercice affiché.";
-  if (count === 1) return "1 exercice affiché.";
-  return `${count} exercices affichés.`;
+  if (count === 0) return "Aucune ressource affichée.";
+  if (count === 1) return "1 ressource affichée.";
+  return `${count} ressources affichées.`;
 }
 
 /**
@@ -74,7 +66,7 @@ function CategoryGroup({ group }: { group: ExerciseGroup<Exercise> }) {
           {group.category}
         </h3>
         <span className="text-xs font-medium text-muted">
-          {group.items.length} exercice{group.items.length > 1 ? "s" : ""}
+          {group.items.length} ressource{group.items.length > 1 ? "s" : ""}
         </span>
       </div>
       <div className="mt-4 space-y-4">
@@ -89,6 +81,23 @@ function CategoryGroup({ group }: { group: ExerciseGroup<Exercise> }) {
 export function ExerciseLibrary({ items }: { items: Exercise[] }) {
   const [filters, setFilters] = useState<ExerciseFilterState>(
     initialExerciseFilters,
+  );
+
+  /**
+   * Seuls les concours réellement représentés sont proposés : un bouton qui ne
+   * renvoie jamais de résultat donnerait l'impression d'un catalogue plus
+   * large qu'il ne l'est.
+   */
+  const competitionOptions = useMemo(
+    () => [
+      { id: "tous", label: "Tous les concours" },
+      ...exerciseCompetitions
+        .filter((competition) =>
+          items.some((item) => item.competition === competition),
+        )
+        .map((competition) => ({ id: competition, label: competition })),
+    ],
+    [items],
   );
 
   const years = useMemo(
@@ -190,7 +199,8 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
                 Mathématiques · {category}
               </span>
               <span className="mt-0.5 text-xs text-muted">
-                {mathsCounts[category]} exercice{mathsCounts[category] > 1 ? "s" : ""}
+                {mathsCounts[category]} ressource
+                {mathsCounts[category] > 1 ? "s" : ""}
               </span>
             </a>
           ))}
@@ -204,7 +214,7 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
               Physique (PC)
             </span>
             <span className="mt-0.5 text-xs text-muted">
-              {physicsCount} exercice{physicsCount > 1 ? "s" : ""} ·{" "}
+              {physicsCount} ressource{physicsCount > 1 ? "s" : ""} ·{" "}
               {physicsChapterTitles.length} chapitres du programme
             </span>
           </a>
@@ -228,7 +238,11 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
           onChange={(query) => update({ query })}
         />
 
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div
+          className={`mt-4 grid gap-4 sm:grid-cols-2 ${
+            chapters.length > 0 ? "lg:grid-cols-4" : "lg:grid-cols-3"
+          }`}
+        >
           <div>
             <label htmlFor="exercise-subject" className="text-sm font-semibold text-heading">
               Matière
@@ -291,24 +305,28 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
             </select>
           </div>
 
-          <div>
-            <label htmlFor="exercise-chapter" className="text-sm font-semibold text-heading">
-              Chapitre
-            </label>
-            <select
-              id="exercise-chapter"
-              className={selectClass}
-              value={filters.chapter}
-              onChange={(event) => update({ chapter: event.target.value })}
-            >
-              <option value="tous">Tous les chapitres</option>
-              {chapters.map((chapter) => (
-                <option key={chapter} value={chapter}>
-                  {chapter}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Le filtre « chapitre » n'apparaît que si une ressource porte un
+              chapitre précis : aucun document multi-chapitres n'en impose un. */}
+          {chapters.length > 0 && (
+            <div>
+              <label htmlFor="exercise-chapter" className="text-sm font-semibold text-heading">
+                Chapitre
+              </label>
+              <select
+                id="exercise-chapter"
+                className={selectClass}
+                value={filters.chapter}
+                onChange={(event) => update({ chapter: event.target.value })}
+              >
+                <option value="tous">Tous les chapitres</option>
+                {chapters.map((chapter) => (
+                  <option key={chapter} value={chapter}>
+                    {chapter}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
         <fieldset className="mt-4">
