@@ -6,7 +6,9 @@ import { SearchBar } from "@/components/SearchBar";
 import {
   exerciseCompetitions,
   mathCategories,
+  mathParts,
   physicsChapterTitles,
+  physicsParts,
   type Exercise,
   type MathCategory,
 } from "@/data/exercises";
@@ -17,6 +19,8 @@ import {
 } from "@/lib/exercise-groups";
 import {
   applyExerciseFilters,
+  exerciseCompetitions as competitionsOfExercise,
+  exerciseYears,
   initialExerciseFilters,
   isFiltering,
   sortExercises,
@@ -93,7 +97,9 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
       { id: "tous", label: "Tous les concours" },
       ...exerciseCompetitions
         .filter((competition) =>
-          items.some((item) => item.competition === competition),
+          items.some((item) =>
+            competitionsOfExercise(item).includes(competition),
+          ),
         )
         .map((competition) => ({ id: competition, label: competition })),
     ],
@@ -102,32 +108,62 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
 
   const years = useMemo(
     () =>
-      [...new Set(items.map((item) => item.year).filter((year): year is number => typeof year === "number"))]
+      [...new Set(items.flatMap((item) => exerciseYears(item)))]
         .sort((a, b) => b - a)
         .map(String),
     [items],
   );
 
+  /**
+   * Parties proposées : uniquement celles réellement présentes. En
+   * mathématiques, la partie est identique à la catégorie ; en physique, elle
+   * regroupe plusieurs chapitres sans modifier leur taxonomie.
+   */
+  const partOptions = useMemo(() => {
+    const present = new Set(items.map((item) => item.part));
+    const canonical: readonly string[] =
+      filters.subject === "maths"
+        ? mathParts
+        : filters.subject === "physique"
+          ? physicsParts
+          : [...mathParts, ...physicsParts];
+    return canonical.filter((part) => present.has(part as Exercise["part"]));
+  }, [items, filters.subject]);
+
+  const scopedItems = useMemo(
+    () =>
+      items.filter(
+        (item) =>
+          (filters.subject === "tous" || item.subject === filters.subject) &&
+          (filters.part === "toutes" || item.part === filters.part),
+      ),
+    [items, filters.subject, filters.part],
+  );
+
   const chapters = useMemo(
     () =>
       uniqueSorted(
-        items
+        scopedItems
+          .filter(
+            (item) =>
+              filters.category === "tous" || item.category === filters.category,
+          )
           .map((item) => item.chapter ?? (item.subject === "physique" ? item.category : undefined))
           .filter((chapter): chapter is string => Boolean(chapter)),
       ),
-    [items],
+    [scopedItems, filters.category],
   );
 
   const categoryOptions = useMemo(() => {
-    const physicsCategories = uniqueSorted(
-      items
-        .filter((item) => item.subject === "physique")
-        .map((item) => item.category),
-    );
-    if (filters.subject === "maths") return [...mathCategories];
-    if (filters.subject === "physique") return physicsCategories;
-    return [...mathCategories, ...physicsCategories];
-  }, [items, filters.subject]);
+    const present = new Set(scopedItems.map((item) => item.category));
+    const canonical: readonly string[] =
+      filters.subject === "maths"
+        ? mathCategories
+        : filters.subject === "physique"
+          ? physicsChapterTitles
+          : [...mathCategories, ...physicsChapterTitles];
+    return canonical.filter((category) => present.has(category as Exercise["category"]));
+  }, [scopedItems, filters.subject]);
 
   const filtered = useMemo(
     () => sortExercises(applyExerciseFilters(items, filters)),
@@ -188,11 +224,20 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
               key={category}
               href="#resultats-exercices"
               aria-current={
-                filters.subject === "maths" && filters.category === category
+                filters.subject === "maths" &&
+                filters.category === category &&
+                filters.part === category
                   ? "true"
                   : undefined
               }
-              onClick={() => update({ subject: "maths", category, chapter: "tous" })}
+              onClick={() =>
+                update({
+                  subject: "maths",
+                  category,
+                  part: category,
+                  chapter: "tous",
+                })
+              }
               className="flex min-h-16 flex-col items-start justify-center rounded-xl border border-line bg-surface px-4 py-3 text-left shadow-xs transition-colors hover:border-brand/50 hover:bg-surface-alt focus-visible:outline-2 focus-visible:outline-brand"
             >
               <span className="text-sm font-semibold text-heading">
@@ -207,7 +252,14 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
           <a
             href="#resultats-exercices"
             aria-current={filters.subject === "physique" ? "true" : undefined}
-            onClick={() => update({ subject: "physique", category: "tous", chapter: "tous" })}
+            onClick={() =>
+              update({
+                subject: "physique",
+                category: "tous",
+                part: "toutes",
+                chapter: "tous",
+              })
+            }
             className="flex min-h-16 flex-col items-start justify-center rounded-xl border border-line bg-surface px-4 py-3 text-left shadow-xs transition-colors hover:border-brand/50 hover:bg-surface-alt focus-visible:outline-2 focus-visible:outline-brand"
           >
             <span className="text-sm font-semibold text-heading">
@@ -238,11 +290,7 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
           onChange={(query) => update({ query })}
         />
 
-        <div
-          className={`mt-4 grid gap-4 sm:grid-cols-2 ${
-            chapters.length > 0 ? "lg:grid-cols-4" : "lg:grid-cols-3"
-          }`}
-        >
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <label htmlFor="exercise-subject" className="text-sm font-semibold text-heading">
               Matière
@@ -255,6 +303,7 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
                 update({
                   subject: event.target.value as ExerciseFilterState["subject"],
                   category: "tous",
+                  part: "toutes",
                   chapter: "tous",
                 })
               }
@@ -268,6 +317,31 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
           </div>
 
           <div>
+            <label htmlFor="exercise-part" className="text-sm font-semibold text-heading">
+              Partie
+            </label>
+            <select
+              id="exercise-part"
+              className={selectClass}
+              value={filters.part}
+              onChange={(event) =>
+                update({
+                  part: event.target.value,
+                  category: "tous",
+                  chapter: "tous",
+                })
+              }
+            >
+              <option value="toutes">Toutes les parties</option>
+              {partOptions.map((part) => (
+                <option key={part} value={part}>
+                  {part}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
             <label htmlFor="exercise-category" className="text-sm font-semibold text-heading">
               Catégorie / chapitre
             </label>
@@ -275,7 +349,9 @@ export function ExerciseLibrary({ items }: { items: Exercise[] }) {
               id="exercise-category"
               className={selectClass}
               value={filters.category}
-              onChange={(event) => update({ category: event.target.value })}
+              onChange={(event) =>
+                update({ category: event.target.value, chapter: "tous" })
+              }
             >
               <option value="tous">Toutes les catégories</option>
               {categoryOptions.map((category) => (

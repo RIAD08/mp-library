@@ -7,7 +7,10 @@ import {
   exercises,
   hasPublishedExercises,
   mathCategories,
+  mathParts,
+  physicsChapterParts,
   physicsChapterTitles,
+  physicsParts,
 } from "@/data/exercises";
 import { assertExerciseDocuments } from "@/lib/exercise-documents.server";
 import { assertExerciseSchema } from "@/lib/exercise-schema";
@@ -23,13 +26,16 @@ assertExerciseSchema(exercises, {
   mathCategories,
   physicsChapters: physicsChapterTitles,
   competitions: exerciseCompetitions,
+  mathParts,
+  physicsParts,
+  physicsChapterParts,
 });
 assertExerciseDocuments(exercises);
 
 export const metadata: Metadata = pageMetadata({
   title: "Exercices CPGE MP/MP* — CNC, CCINP, CCP",
   description:
-    "Extraits de concours CNC et CCINP pour la CPGE MP/MP* : sujets d'analyse, énoncés et corrigés associés, classés par catégorie, concours et année.",
+    "Extraits de concours CNC, CCINP et CCP pour la CPGE MP/MP* : sujets de mathématiques (analyse et algèbre) et de physique, énoncés et corrigés associés, classés par partie, catégorie, concours et année.",
   path: "/exercices",
   // La page devient indexable dès qu'un exercice réel est publié ; elle reste
   // sinon accessible et suivie, mais hors index pour éviter une page vide.
@@ -71,9 +77,10 @@ export default function ExercicesPage() {
           Exercices
         </h1>
         <p className="mt-3 max-w-3xl text-base leading-7 text-muted">
-          Extraits de concours CNC et CCINP pour la CPGE MP/MP*. Les documents
-          sont classés par catégorie, concours et année. Chaque fiche indique
-          clairement si un corrigé réel est disponible.
+          Extraits de concours CNC, CCINP et CCP pour la CPGE MP/MP*. Les
+          documents de mathématiques et de physique sont classés par partie,
+          catégorie, concours et année. Chaque fiche indique clairement si un
+          corrigé réel est disponible.
         </p>
       </div>
 

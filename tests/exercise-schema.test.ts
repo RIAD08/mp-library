@@ -14,6 +14,12 @@ const taxonomy: ExerciseTaxonomy = {
     "26 Particule quantique potentiel",
   ],
   competitions: ["CNC", "CCINP", "CCP"],
+  mathParts: ["Analyse", "Algèbre"],
+  physicsParts: ["Mécanique", "Physique quantique"],
+  physicsChapterParts: {
+    "01 Changements de referentiels": "Mécanique",
+    "26 Particule quantique potentiel": "Physique quantique",
+  },
 };
 
 function validMathsExercise(overrides: Record<string, unknown> = {}) {
@@ -22,6 +28,7 @@ function validMathsExercise(overrides: Record<string, unknown> = {}) {
     title: "Intégrales à paramètre",
     subject: "maths",
     category: "Analyse",
+    part: "Analyse",
     competition: "CNC",
     year: 2023,
     filiere: "MP",
@@ -40,6 +47,7 @@ function validPhysicsExercise(overrides: Record<string, unknown> = {}) {
     title: "Particule quantique",
     subject: "physique",
     category: "26 Particule quantique potentiel",
+    part: "Physique quantique",
     competition: "CCP",
     statement: {
       href: "/documents/exercices/physique/ccp-2022.pdf",
@@ -115,6 +123,91 @@ describe("findExerciseSchemaIssues", () => {
   test("année non entière refusée", () => {
     assert.equal(messagesFor([validMathsExercise({ year: 2023.5 })]).length, 1);
     assert.equal(messagesFor([validMathsExercise({ year: "2023" })]).length, 1);
+  });
+
+  test("partie manquante refusée", () => {
+    const messages = messagesFor([validMathsExercise({ part: undefined })]);
+    assert.equal(messages.length, 1);
+    assert.match(messages[0], /part/);
+  });
+
+  test("partie de maths incohérente avec la catégorie refusée", () => {
+    const messages = messagesFor([validMathsExercise({ part: "Algèbre" })]);
+    assert.equal(messages.length, 1);
+    assert.match(messages[0], /incohérente/);
+  });
+
+  test("partie de physique incohérente avec le chapitre refusée", () => {
+    const messages = messagesFor([validPhysicsExercise({ part: "Mécanique" })]);
+    assert.equal(messages.length, 1);
+    assert.match(messages[0], /incohérente/);
+    assert.match(messages[0], /Physique quantique/);
+  });
+
+  test("années multiples valides acceptées", () => {
+    assert.deepEqual(
+      messagesFor([
+        validMathsExercise({ year: undefined, years: [2020, 2022, 2024] }),
+      ]),
+      [],
+    );
+  });
+
+  test("year et years ensemble refusés", () => {
+    const messages = messagesFor([
+      validMathsExercise({ year: 2023, years: [2022, 2023] }),
+    ]);
+    assert.equal(messages.length, 1);
+    assert.match(messages[0], /year/);
+    assert.match(messages[0], /years/);
+  });
+
+  test("années multiples invalides, vides ou en double refusées", () => {
+    assert.equal(
+      messagesFor([validMathsExercise({ year: undefined, years: [] })]).length,
+      1,
+    );
+    assert.equal(
+      messagesFor([validMathsExercise({ year: undefined, years: [2023.5] })])
+        .length,
+      1,
+    );
+    const duplicate = messagesFor([
+      validMathsExercise({ year: undefined, years: [2022, 2022] }),
+    ]);
+    assert.equal(duplicate.length, 1);
+    assert.match(duplicate[0], /en double/);
+  });
+
+  test("concours multiples valides acceptés", () => {
+    assert.deepEqual(
+      messagesFor([
+        validMathsExercise({ competitions: ["CNC", "CCINP"] }),
+      ]),
+      [],
+    );
+  });
+
+  test("concours multiples invalides ou incohérents refusés", () => {
+    assert.ok(
+      messagesFor([validMathsExercise({ competitions: ["X-ENS"] })]).some(
+        (message) => /X-ENS/.test(message),
+      ),
+    );
+    assert.ok(
+      messagesFor([validMathsExercise({ competitions: ["CCINP"] })]).some(
+        (message) => /principal/.test(message),
+      ),
+    );
+    assert.equal(
+      messagesFor([validMathsExercise({ competitions: [] })]).length,
+      1,
+    );
+    assert.ok(
+      messagesFor([
+        validMathsExercise({ competitions: ["CNC", "CNC"] }),
+      ]).some((message) => /en double/.test(message)),
+    );
   });
 
   test("filière invalide refusée", () => {

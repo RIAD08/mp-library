@@ -3,6 +3,8 @@ import { describe, test } from "node:test";
 
 import {
   applyExerciseFilters,
+  exerciseCompetitions,
+  exerciseYears,
   initialExerciseFilters,
   isFiltering,
   normalizeText,
@@ -20,6 +22,7 @@ const fixtures: FilterableExercise[] = [
     title: "Intégrales à paramètre",
     subject: "maths",
     category: "Analyse",
+    part: "Analyse",
     chapter: "Intégrales à paramètre",
     competition: "CNC",
     year: 2023,
@@ -29,6 +32,7 @@ const fixtures: FilterableExercise[] = [
     title: "Réduction des endomorphismes",
     subject: "maths",
     category: "Algèbre",
+    part: "Algèbre",
     chapter: "Réduction des endomorphismes",
     competition: "CCINP",
     year: 2021,
@@ -39,6 +43,7 @@ const fixtures: FilterableExercise[] = [
     title: "Suites et séries de fonctions",
     subject: "maths",
     category: "Analyse",
+    part: "Analyse",
     chapter: "Suites et séries de fonctions",
     competition: "CCP",
     year: 2023,
@@ -48,6 +53,7 @@ const fixtures: FilterableExercise[] = [
     title: "Changements de référentiels",
     subject: "physique",
     category: "01 Changements de referentiels",
+    part: "Mécanique",
     competition: "CCP",
     year: 2022,
     statement: { fileName: "ccp-2022-physique-referentiels.pdf" },
@@ -56,6 +62,7 @@ const fixtures: FilterableExercise[] = [
     title: "Particule quantique dans un potentiel",
     subject: "physique",
     category: "26 Particule quantique potentiel",
+    part: "Physique quantique",
     competition: "CNC",
     year: 2019,
     statement: { fileName: "cnc-2019-physique-quantique.pdf" },
@@ -64,9 +71,20 @@ const fixtures: FilterableExercise[] = [
     title: "Fonctions convexes",
     subject: "maths",
     category: "Analyse",
+    part: "Analyse",
     chapter: "Fonctions convexes",
     competition: "CCP",
     statement: { fileName: "ccp-analyse-convexes.pdf" },
+  },
+  {
+    title: "Ondes lumineuses",
+    subject: "physique",
+    category: "06 Modèle scalaire des ondes lumineuses",
+    part: "Optique",
+    competition: "CCINP",
+    competitions: ["CCINP", "CCP"],
+    years: [2020, 2024],
+    statement: { fileName: "ccinp-ondes-2020-2024.pdf" },
   },
 ];
 
@@ -89,7 +107,7 @@ describe("normalizeText", () => {
 
 describe("applyExerciseFilters", () => {
   test("sans filtre : tout est conservé", () => {
-    assert.equal(applyExerciseFilters(fixtures, initialExerciseFilters).length, 6);
+    assert.equal(applyExerciseFilters(fixtures, initialExerciseFilters).length, 7);
   });
 
   test("filtre par matière", () => {
@@ -99,7 +117,7 @@ describe("applyExerciseFilters", () => {
     );
     assert.equal(
       applyExerciseFilters(fixtures, withFilters({ subject: "physique" })).length,
-      2,
+      3,
     );
   });
 
@@ -121,11 +139,11 @@ describe("applyExerciseFilters", () => {
     );
     assert.equal(
       applyExerciseFilters(fixtures, withFilters({ competition: "CCINP" })).length,
-      1,
+      2,
     );
     assert.equal(
       applyExerciseFilters(fixtures, withFilters({ competition: "CCP" })).length,
-      3,
+      4,
     );
   });
 
@@ -138,9 +156,29 @@ describe("applyExerciseFilters", () => {
       applyExerciseFilters(fixtures, withFilters({ year: "2019" })).length,
       1,
     );
+    assert.deepEqual(
+      titlesOf(applyExerciseFilters(fixtures, withFilters({ year: "2024" }))),
+      ["Ondes lumineuses"],
+    );
+    assert.deepEqual(
+      titlesOf(applyExerciseFilters(fixtures, withFilters({ year: "2020" }))),
+      ["Ondes lumineuses"],
+    );
+  });
+
+  test("filtre par partie", () => {
+    assert.deepEqual(
+      titlesOf(applyExerciseFilters(fixtures, withFilters({ part: "Mécanique" }))),
+      ["Changements de référentiels"],
+    );
+    assert.deepEqual(
+      titlesOf(applyExerciseFilters(fixtures, withFilters({ part: "Optique" }))),
+      ["Ondes lumineuses"],
+    );
     assert.equal(
-      applyExerciseFilters(fixtures, withFilters({ year: "2024" })).length,
-      0,
+      applyExerciseFilters(fixtures, withFilters({ subject: "maths", part: "Analyse" }))
+        .length,
+      3,
     );
   });
 
@@ -265,14 +303,31 @@ describe("applyExerciseFilters", () => {
   test("une recherche vide ou composée d'espaces ne filtre rien", () => {
     assert.equal(
       applyExerciseFilters(fixtures, withFilters({ query: "   " })).length,
-      6,
+      7,
     );
+  });
+});
+
+describe("exerciseYears et exerciseCompetitions", () => {
+  test("année unique et années multiples sont normalisées", () => {
+    assert.deepEqual(exerciseYears({ year: 2023 }), [2023]);
+    assert.deepEqual(
+      exerciseYears({ years: [2024, 2020, 2022] }),
+      [2020, 2022, 2024],
+    );
+    assert.deepEqual(exerciseYears({}), []);
+  });
+
+  test("le concours principal est inclus sans doublon", () => {
+    assert.deepEqual(exerciseCompetitions(fixtures[0]), ["CNC"]);
+    assert.deepEqual(exerciseCompetitions(fixtures[6]), ["CCINP", "CCP"]);
   });
 });
 
 describe("sortExercises", () => {
   test("année décroissante puis titre alphabétique", () => {
     assert.deepEqual(titlesOf(sortExercises(fixtures)), [
+      "Ondes lumineuses",
       "Intégrales à paramètre",
       "Suites et séries de fonctions",
       "Changements de référentiels",
@@ -301,6 +356,7 @@ describe("isFiltering", () => {
   test("vrai dès qu'un filtre ou une recherche est actif", () => {
     assert.equal(isFiltering(withFilters({ subject: "maths" })), true);
     assert.equal(isFiltering(withFilters({ category: "Analyse" })), true);
+    assert.equal(isFiltering(withFilters({ part: "Optique" })), true);
     assert.equal(isFiltering(withFilters({ competition: "CNC" })), true);
     assert.equal(isFiltering(withFilters({ year: "2023" })), true);
     assert.equal(isFiltering(withFilters({ chapter: "Fonctions convexes" })), true);

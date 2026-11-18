@@ -13,6 +13,12 @@ export type ExerciseTaxonomy = {
   mathCategories: readonly string[];
   physicsChapters: readonly string[];
   competitions: readonly string[];
+  /** Parties autorisées en mathématiques (défaut : `mathCategories`). */
+  mathParts?: readonly string[];
+  /** Parties autorisées en physique. */
+  physicsParts?: readonly string[];
+  /** Part attendue pour chaque chapitre de physique. */
+  physicsChapterParts?: Readonly<Record<string, string>>;
 };
 
 export type ExerciseSchemaIssue = {
@@ -33,6 +39,15 @@ function isNonEmptyString(value: unknown): value is string {
 
 function isOneOf(value: string, allowed: readonly string[]): boolean {
   return allowed.some((candidate) => candidate === value);
+}
+
+function isPlausibleYear(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 1900 &&
+    value <= 2999
+  );
 }
 
 function isPdfPath(value: string): boolean {
@@ -120,6 +135,41 @@ export function findExerciseSchemaIssues(
       );
     }
 
+    if (!isNonEmptyString(item.part)) {
+      push("champ « part » manquant ou vide.");
+    } else if (item.subject === "maths") {
+      const mathParts = taxonomy.mathParts ?? taxonomy.mathCategories;
+      if (!isOneOf(item.part, mathParts)) {
+        push(
+          `partie « ${item.part} » invalide en mathématiques (attendu : ${mathParts.join(", ")}).`,
+        );
+      } else if (
+        isNonEmptyString(item.category) &&
+        isOneOf(item.category, mathParts) &&
+        item.part !== item.category
+      ) {
+        push(
+          `partie « ${item.part} » incohérente avec la catégorie « ${String(item.category)} » (elles doivent être identiques en mathématiques).`,
+        );
+      }
+    } else if (item.subject === "physique") {
+      if (
+        taxonomy.physicsParts &&
+        !isOneOf(item.part, taxonomy.physicsParts)
+      ) {
+        push(
+          `partie « ${item.part} » invalide en physique (attendu : ${taxonomy.physicsParts.join(", ")}).`,
+        );
+      }
+      const expectedPart =
+        taxonomy.physicsChapterParts?.[String(item.category)];
+      if (expectedPart !== undefined && item.part !== expectedPart) {
+        push(
+          `partie « ${item.part} » incohérente avec le chapitre « ${String(item.category)} » (attendu : « ${expectedPart} »).`,
+        );
+      }
+    }
+
     if (
       !isNonEmptyString(item.competition) ||
       !isOneOf(item.competition, taxonomy.competitions)
@@ -129,15 +179,63 @@ export function findExerciseSchemaIssues(
       );
     }
 
+    if (item.competitions !== undefined) {
+      if (!Array.isArray(item.competitions) || item.competitions.length === 0) {
+        push("champ « competitions » invalide (tableau non vide attendu).");
+      } else {
+        const seenCompetitions = new Set<string>();
+        item.competitions.forEach((competition) => {
+          if (
+            !isNonEmptyString(competition) ||
+            !isOneOf(competition, taxonomy.competitions)
+          ) {
+            push(
+              `concours « ${String(competition)} » invalide dans « competitions » (attendu : ${taxonomy.competitions.join(", ")}).`,
+            );
+          } else if (seenCompetitions.has(competition)) {
+            push(`concours « ${competition} » en double dans « competitions ».`);
+          } else {
+            seenCompetitions.add(competition);
+          }
+        });
+        if (
+          isNonEmptyString(item.competition) &&
+          !item.competitions.includes(item.competition)
+        ) {
+          push(
+            `le concours principal « ${item.competition} » doit figurer dans « competitions ».`,
+          );
+        }
+      }
+    }
+
     if (item.year !== undefined) {
-      if (
-        typeof item.year !== "number" ||
-        !Number.isInteger(item.year) ||
-        item.year < 1900 ||
-        item.year > 2999
-      ) {
+      if (!isPlausibleYear(item.year)) {
         push(`année « ${String(item.year)} » invalide (entier attendu).`);
       }
+    }
+
+    if (item.years !== undefined) {
+      if (!Array.isArray(item.years) || item.years.length === 0) {
+        push("champ « years » invalide (tableau non vide attendu).");
+      } else {
+        const seenYears = new Set<number>();
+        item.years.forEach((year) => {
+          if (!isPlausibleYear(year)) {
+            push(`année « ${String(year)} » invalide dans « years » (entier attendu).`);
+          } else if (seenYears.has(year)) {
+            push(`année « ${year} » en double dans « years ».`);
+          } else {
+            seenYears.add(year);
+          }
+        });
+      }
+    }
+
+    if (item.year !== undefined && item.years !== undefined) {
+      push(
+        "champs « year » et « years » présents ensemble : utiliser l'un ou l'autre.",
+      );
     }
 
     if (

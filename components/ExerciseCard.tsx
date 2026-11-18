@@ -53,9 +53,18 @@ function EyeIcon() {
 }
 
 export function ExerciseCard({ exercise }: { exercise: Exercise }) {
+  const years =
+    exercise.years && exercise.years.length > 0
+      ? [...exercise.years].sort((a, b) => a - b)
+      : exercise.year !== undefined
+        ? [exercise.year]
+        : [];
+  const competitions = [
+    ...new Set([exercise.competition, ...(exercise.competitions ?? [])]),
+  ];
   const meta = [
     exercise.filiere,
-    exercise.year ? String(exercise.year) : null,
+    years.length > 0 ? years.join(", ") : null,
   ].filter(Boolean);
   const correctionPlace = correctionLocation(exercise);
 
@@ -69,8 +78,16 @@ export function ExerciseCard({ exercise }: { exercise: Exercise }) {
         <span className="inline-flex items-center rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-muted">
           {exercise.category}
         </span>
+        {exercise.part !== exercise.category && (
+          <span
+            className="inline-flex items-center rounded-full border border-line bg-surface-alt px-2.5 py-0.5 text-[11px] font-semibold text-foreground/80"
+            title="Partie du programme"
+          >
+            {exercise.part}
+          </span>
+        )}
         <span className="inline-flex items-center rounded-full border border-accent/40 bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
-          {exercise.competition}
+          {competitions.join(" · ")}
         </span>
         {meta.map((value) => (
           <span
