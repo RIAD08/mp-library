@@ -41,3 +41,6 @@ yarn-error.log*
 next-env.d.ts
 
 .vercel
+
+# monitoring artifacts (generated locally and by GitHub Actions, never committed)
+/.report/

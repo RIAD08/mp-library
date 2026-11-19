@@ -1,0 +1,83 @@
+name: Rapport quotidien MP Library
+
+on:
+  schedule:
+    # GitHub cron is UTC. Morocco is UTC+1 (UTC+0 during Ramadan), so 07:00
+    # local is either 06:00 or 07:00 UTC. Both are triggered and the script
+    # only sends when the local hour (Africa/Casablanca) is exactly 07.
+    - cron: "0 6,7 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Mode d'exécution"
+        required: true
+        default: daily
+        type: choice
+        options:
+          - daily
+          - test
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  security-events: read
+
+concurrency:
+  group: mp-library-daily-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Collecte, rapport et envoi
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GITHUB_REPOSITORY: ${{ github.repository }}
+      GITHUB_EVENT_NAME: ${{ github.event_name }}
+      GITHUB_RUN_ID: ${{ github.run_id }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPORT_MODE: ${{ github.event.inputs.mode || 'daily' }}
+      REPORT_TARGET_URL: ${{ vars.REPORT_TARGET_URL || 'https://mp-library-riad08.vercel.app' }}
+      REPORT_TO_EMAIL: ${{ vars.REPORT_TO_EMAIL || 'hourmatriad07@gmail.com' }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID || 'prj_ZjGjgE9I5daEP0ro62TJhrqxNnPs' }}
+      VERCEL_TEAM_SLUG: ${{ vars.VERCEL_TEAM_SLUG || 'riad08' }}
+      VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+      NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+      UPTIMEROBOT_API_KEY: ${{ secrets.UPTIMEROBOT_API_KEY }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      NEON_READONLY_DATABASE_URL: ${{ secrets.NEON_READONLY_DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      REPORT_WEBHOOK_URL: ${{ secrets.REPORT_WEBHOOK_URL }}
+      REPORT_HMAC_SECRET: ${{ secrets.REPORT_HMAC_SECRET }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Generate and send the report
+        run: node scripts/report/index.ts
+
+      - name: Upload report artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-report-${{ github.run_id }}
+          path: .report/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Send failure alert
+        if: failure()
+        continue-on-error: true
+        run: node scripts/report/alert.ts
