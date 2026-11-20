@@ -16,3 +16,13 @@ npm run dev
 ```
 
 Ouvrez [http://localhost:3000](http://localhost:3000).
+
+## Surveillance et rapport quotidien
+
+Le dépôt contient un système de rapport quotidien (GitHub Actions → Apps Script → email), documenté dans :
+
+- [`docs/monitoring/SETUP_AND_RECOVERY.md`](docs/monitoring/SETUP_AND_RECOVERY.md) — activation, secrets, reprise ;
+- [`docs/monitoring/MP_LIBRARY_AUDIT_REPORT.md`](docs/monitoring/MP_LIBRARY_AUDIT_REPORT.md) — audit ;
+- [`docs/monitoring/DAILY_REPORT_SAMPLE.md`](docs/monitoring/DAILY_REPORT_SAMPLE.md) — exemple réel de sortie.
+
+> Ce système n'est **pas encore activé** : les secrets, le déploiement Apps Script, le déclencheur dead-man et la fusion restent à faire par le propriétaire. Les sources non configurées sont rapportées `BLOCKED`, jamais `OK`.
