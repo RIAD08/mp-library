@@ -1,6 +1,7 @@
 /**
- * HTTP helper with a hard timeout, bounded retries and structured results.
- * Native fetch only: the project does not gain a runtime dependency.
+ * HTTP helper with a hard timeout, bounded retries, bounded body reads and
+ * structured results. Native fetch only: the project does not gain a runtime
+ * dependency.
  */
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -16,6 +17,8 @@ export type HttpRequestOptions = {
   fetchImpl?: FetchLike;
   retryStatuses?: number[];
   redirect?: RequestRedirect;
+  /** Hard cap on the response body; the transfer is cancelled beyond it. */
+  maxBytes?: number;
 };
 
 export type HttpResponse = {
@@ -30,16 +33,21 @@ export type HttpResponse = {
   timedOut: boolean;
   /** True when Vercel Bot Protection answered with a challenge. */
   challenged: boolean;
+  /** True when the body exceeded `maxBytes` and was cut/cancelled. */
+  truncated: boolean;
 };
 
 export const DEFAULT_TIMEOUT_MS = 10_000;
 export const DEFAULT_BACKOFF_MS = 600;
+export const DEFAULT_MAX_BODY_BYTES = 512 * 1024;
 const RETRYABLE_STATUSES = [429, 500, 502, 503, 504];
 const MAX_BACKOFF_MS = 5_000;
 
-export const BROWSER_USER_AGENT =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-
+/**
+ * Transparent monitoring identity. We never impersonate a browser: if Vercel
+ * Bot Protection challenges this agent, the challenge is reported as BLOCKED
+ * instead of being worked around.
+ */
 export const MONITOR_USER_AGENT = "mp-library-monitor/1.0 (+https://github.com/RIAD08/mp-library)";
 
 function sleep(ms: number): Promise<void> {
@@ -58,12 +66,86 @@ function errorName(error: unknown): string {
   return "network_error";
 }
 
+type BoundedBody = { body: string; truncated: boolean };
+
+function decodeBytes(bytes: Uint8Array): string {
+  return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+}
+
+/**
+ * Read at most `maxBytes` from the response. A declared Content-Length above
+ * the cap aborts the transfer without downloading anything; a streamed body is
+ * cut at the cap and the reader is cancelled, so a hostile or broken upstream
+ * can never exhaust the runner memory.
+ */
+async function readBoundedBody(response: Response, maxBytes: number): Promise<BoundedBody> {
+  const declared = Number(response.headers.get("content-length") ?? Number.NaN);
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    try {
+      await response.body?.cancel();
+    } catch {
+      // Cancelling an already-closed body is not an error worth reporting.
+    }
+    return { body: "", truncated: true };
+  }
+
+  const stream = response.body;
+  if (!stream || typeof stream.getReader !== "function") {
+    const text = await response.text();
+    const bytes = Buffer.byteLength(text, "utf8");
+    if (bytes <= maxBytes) return { body: text, truncated: false };
+    const cut = Buffer.from(text, "utf8").subarray(0, maxBytes);
+    return { body: decodeBytes(cut), truncated: true };
+  }
+
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  let truncated = false;
+
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+      const chunk = value instanceof Uint8Array ? value : new Uint8Array(value);
+      const remaining = maxBytes - total;
+      if (chunk.byteLength > remaining) {
+        chunks.push(chunk.subarray(0, remaining));
+        total = maxBytes;
+        truncated = true;
+        break;
+      }
+      chunks.push(chunk);
+      total += chunk.byteLength;
+    }
+  } finally {
+    if (truncated) {
+      try {
+        await reader.cancel();
+      } catch {
+        // The body may already be closed by the abort signal.
+      }
+    }
+    reader.releaseLock();
+  }
+
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { body: decodeBytes(merged), truncated };
+}
+
 export async function httpRequest(url: string, options: HttpRequestOptions = {}): Promise<HttpResponse> {
   const method = options.method ?? "GET";
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const retries = Math.max(0, options.retries ?? 1);
   const backoffMs = options.backoffMs ?? DEFAULT_BACKOFF_MS;
   const retryStatuses = options.retryStatuses ?? RETRYABLE_STATUSES;
+  const maxBytes = Math.max(1, options.maxBytes ?? DEFAULT_MAX_BODY_BYTES);
   const fetchImpl = options.fetchImpl ?? fetch;
 
   const started = Date.now();
@@ -91,7 +173,7 @@ export async function httpRequest(url: string, options: HttpRequestOptions = {})
       });
 
       const challenged = isVercelChallenge(response.status, response.headers);
-      const body = await response.text();
+      const { body, truncated } = await readBoundedBody(response, maxBytes);
 
       const result: HttpResponse = {
         status: response.status,
@@ -103,6 +185,7 @@ export async function httpRequest(url: string, options: HttpRequestOptions = {})
         error: null,
         timedOut: false,
         challenged,
+        truncated,
       };
 
       if (retryStatuses.includes(response.status) && !challenged && attempt < retries) {
@@ -128,5 +211,6 @@ export async function httpRequest(url: string, options: HttpRequestOptions = {})
     error: lastError ?? "network_error",
     timedOut,
     challenged: false,
+    truncated: false,
   };
 }

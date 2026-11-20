@@ -17,7 +17,12 @@ on:
           - daily
           - test
 
+# Least privilege, read-only. Note: `administration` is NOT a GITHUB_TOKEN
+# permission (GitHub does not expose it for workflow tokens), so branch
+# protection and rulesets are reported UNKNOWN/BLOCKED unless the optional
+# REPORT_ADMIN_TOKEN secret (fine-grained PAT, Administration: read) exists.
 permissions:
+  actions: read
   contents: read
   issues: read
   pull-requests: read
@@ -32,24 +37,16 @@ jobs:
     name: Collecte, rapport et envoi
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Job-level environment holds no secrets: `npm ci` runs install scripts and
+    # must never see a token. Secrets are scoped to the steps that use them.
     env:
-      GITHUB_REPOSITORY: ${{ github.repository }}
       GITHUB_EVENT_NAME: ${{ github.event_name }}
-      GITHUB_RUN_ID: ${{ github.run_id }}
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      REPORT_MODE: ${{ github.event.inputs.mode || 'daily' }}
       REPORT_TARGET_URL: ${{ vars.REPORT_TARGET_URL || 'https://mp-library-riad08.vercel.app' }}
       REPORT_TO_EMAIL: ${{ vars.REPORT_TO_EMAIL || 'hourmatriad07@gmail.com' }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID || 'prj_ZjGjgE9I5daEP0ro62TJhrqxNnPs' }}
       VERCEL_TEAM_SLUG: ${{ vars.VERCEL_TEAM_SLUG || 'riad08' }}
       VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
       NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
-      UPTIMEROBOT_API_KEY: ${{ secrets.UPTIMEROBOT_API_KEY }}
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      NEON_READONLY_DATABASE_URL: ${{ secrets.NEON_READONLY_DATABASE_URL }}
-      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
-      REPORT_WEBHOOK_URL: ${{ secrets.REPORT_WEBHOOK_URL }}
-      REPORT_HMAC_SECRET: ${{ secrets.REPORT_HMAC_SECRET }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -66,6 +63,16 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Generate and send the report
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPORT_ADMIN_TOKEN: ${{ secrets.REPORT_ADMIN_TOKEN }}
+          REPORT_MODE: ${{ github.event.inputs.mode || 'daily' }}
+          UPTIMEROBOT_API_KEY: ${{ secrets.UPTIMEROBOT_API_KEY }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          NEON_READONLY_DATABASE_URL: ${{ secrets.NEON_READONLY_DATABASE_URL }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          REPORT_WEBHOOK_URL: ${{ secrets.REPORT_WEBHOOK_URL }}
+          REPORT_HMAC_SECRET: ${{ secrets.REPORT_HMAC_SECRET }}
         run: node scripts/report/index.ts
 
       - name: Upload report artifacts
@@ -80,4 +87,7 @@ jobs:
       - name: Send failure alert
         if: failure()
         continue-on-error: true
+        env:
+          REPORT_WEBHOOK_URL: ${{ secrets.REPORT_WEBHOOK_URL }}
+          REPORT_HMAC_SECRET: ${{ secrets.REPORT_HMAC_SECRET }}
         run: node scripts/report/alert.ts

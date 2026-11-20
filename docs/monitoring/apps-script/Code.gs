@@ -17,9 +17,18 @@
  *   - timestamp window: 5 minutes in the past, 1 minute in the future
  *   - nonce cached for 10 minutes (replay protection)
  *   - one email per dedupeKey, permanently (duplicate protection)
+ *   - dedupe keys are namespaced: `daily:<YYYY-MM-DD>` and
+ *     `test:<YYYY-MM-DD>:<run>`; a daily key must be today's local date
+ *     (Africa/Casablanca), so a stale or crafted key can never silence a
+ *     future report
  *   - global rate limit: 20 reports per hour
  *   - all requests are answered with HTTP 200 by Apps Script; the client reads
  *     the JSON `ok` field, never the HTTP status
+ *
+ * Dead-man switch
+ *   `checkDailyReport()` is meant to run from a daily time-driven trigger
+ *   (09:00 or later, Africa/Casablanca). If no `sent:daily:<today>` exists it
+ *   emails the owner once. See docs/monitoring/SETUP_AND_RECOVERY.md.
  *
  * Deployment
  *   Deploy > New deployment > Web app
@@ -31,10 +40,17 @@
 var REPORT_VERSION = 1;
 var MAX_PAST_SKEW_MS = 5 * 60 * 1000;
 var MAX_FUTURE_SKEW_MS = 60 * 1000;
+// Must match scripts/report/sign.ts (MAX_HTML_CHARS / MAX_TEXT_CHARS).
 var MAX_HTML_LENGTH = 280000;
 var MAX_TEXT_LENGTH = 60000;
 var MAX_REPORTS_PER_HOUR = 20;
+var REPORT_TIMEZONE = 'Africa/Casablanca';
+var DAILY_KEY_PREFIX = 'daily:';
+var TEST_KEY_PREFIX = 'test:';
+// A daily report is due at 07:00 local; alert once after this local hour.
+var MISSING_REPORT_ALERT_HOUR = 9;
 var PROPERTY_PREFIX = 'sent:';
+var DEADMAN_PREFIX = 'deadman:';
 var NONCE_PREFIX = 'nonce:';
 var RATE_PREFIX = 'rate:';
 var KEEP_KEYS = 90;
@@ -85,7 +101,16 @@ function doPost(event) {
     }
 
     var dedupeKey = String(body.dedupeKey || '');
-    if (!dedupeKey || dedupeKey.length > 120) {
+    if (!isValidDedupeKey_(dedupeKey)) {
+      return jsonOut_({ ok: false, error: 'bad_dedupe_key' });
+    }
+    if (mode === 'daily') {
+      // A daily envelope is only valid for today's local date: a stale or
+      // crafted key must never consume a future slot.
+      if (dedupeKey !== DAILY_KEY_PREFIX + localDate_()) {
+        return jsonOut_({ ok: false, error: 'stale_dedupe_key' });
+      }
+    } else if (dedupeKey.indexOf(TEST_KEY_PREFIX) !== 0) {
       return jsonOut_({ ok: false, error: 'bad_dedupe_key' });
     }
 
@@ -165,6 +190,66 @@ function doPost(event) {
   }
 }
 
+/**
+ * Format charged to the client (scripts/report/time.ts):
+ *   daily:<YYYY-MM-DD>
+ *   test:<YYYY-MM-DD>:<run>
+ */
+function isValidDedupeKey_(key) {
+  if (typeof key !== 'string' || key.length > 120) return false;
+  return /^(daily|test):\d{4}-\d{2}-\d{2}(:[A-Za-z0-9_-]{1,20})?$/.test(key);
+}
+
+function localDate_() {
+  return Utilities.formatDate(new Date(), REPORT_TIMEZONE, 'yyyy-MM-dd');
+}
+
+/**
+ * Dead-man switch: run from a daily time-driven trigger (09:00 local or later).
+ * Sends one alert per day when no signed daily report was stored. It never
+ * throws, so a trigger failure cannot disable the receiver.
+ */
+function checkDailyReport() {
+  try {
+    var properties = PropertiesService.getScriptProperties();
+    var secret = properties.getProperty('REPORT_HMAC_SECRET');
+    if (!secret || secret.length < 32) return;
+
+    var now = new Date();
+    var hour = Number(Utilities.formatDate(now, REPORT_TIMEZONE, 'H'));
+    if (!isFinite(hour) || hour < MISSING_REPORT_ALERT_HOUR) return;
+
+    var today = localDate_();
+    if (properties.getProperty(PROPERTY_PREFIX + DAILY_KEY_PREFIX + today)) return;
+    if (properties.getProperty(DEADMAN_PREFIX + today)) return;
+
+    var to = properties.getProperty('REPORT_TO_EMAIL') || 'hourmatriad07@gmail.com';
+    var body = [
+      'MP Library — surveillance',
+      '',
+      'Aucun rapport quotidien signé n\'a été reçu pour le ' + today + '.',
+      '',
+      'Causes possibles : workflow GitHub Actions non exécuté, secrets absents ou',
+      'expirés, webhook Apps Script indisponible, ou rapport rejeté par la',
+      'vérification HMAC.',
+      '',
+      'Consulter : https://github.com/RIAD08/mp-library/actions',
+      'Procédure : docs/monitoring/SETUP_AND_RECOVERY.md',
+    ].join('\n');
+
+    MailApp.sendEmail({
+      to: to,
+      subject: '[MP LIBRARY] Aucun rapport quotidien — ' + today,
+      body: body,
+      name: 'MP Library — Monitoring',
+    });
+    properties.setProperty(DEADMAN_PREFIX + today, now.toISOString());
+    console.log('dead-man alert sent for ' + today);
+  } catch (error) {
+    console.error('dead-man check failed: ' + (error && error.name ? error.name : 'error'));
+  }
+}
+
 function consumeRateLimit_(cache) {
   var hour = Math.floor(Date.now() / 3600000);
   var key = RATE_PREFIX + hour;
@@ -178,7 +263,10 @@ function pruneOldKeys_(properties) {
   var all = properties.getProperties();
   var keys = [];
   for (var key in all) {
-    if (Object.prototype.hasOwnProperty.call(all, key) && key.indexOf(PROPERTY_PREFIX) === 0) {
+    if (
+      Object.prototype.hasOwnProperty.call(all, key) &&
+      (key.indexOf(PROPERTY_PREFIX) === 0 || key.indexOf(DEADMAN_PREFIX) === 0)
+    ) {
       keys.push(key);
     }
   }

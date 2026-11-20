@@ -13,7 +13,7 @@ import { loadConfig } from "./config.ts";
 import { escapeHtml } from "./render.ts";
 import { sendEnvelope } from "./send.ts";
 import { isValidSecret, signEnvelope } from "./sign.ts";
-import { localParts, REPORT_TIMEZONE } from "./time.ts";
+import { alertDedupeKey, localParts, REPORT_TIMEZONE } from "./time.ts";
 
 async function main(): Promise<void> {
   const config = loadConfig();
@@ -77,7 +77,7 @@ async function main(): Promise<void> {
     config.hmacSecret,
     {
       mode: "test",
-      dedupeKey: `alert-${local.date}-${config.runId}`,
+      dedupeKey: alertDedupeKey(local.date, config.runId),
       subject,
       text,
       html,

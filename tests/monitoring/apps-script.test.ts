@@ -24,16 +24,54 @@ type Harness = {
   post: (envelope: unknown) => ReceiverReply;
   postRaw: (raw: string) => ReceiverReply;
   get: () => ReceiverReply;
+  checkDailyReport: () => void;
   emails: Array<Record<string, unknown>>;
   properties: Map<string, string>;
   cache: Map<string, string>;
 };
 
-function createHarness(secret: string | null = SECRET): Harness {
+/** Same local date the receiver computes with Utilities.formatDate. */
+export function casablancaDate(date: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Casablanca",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+function formatCasablanca(date: Date, timeZone: string, format: string): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const part = (type: string) => parts.find((candidate) => candidate.type === type)?.value ?? "";
+  if (format === "yyyy-MM-dd") return `${part("year")}-${part("month")}-${part("day")}`;
+  if (format === "H") return String(Number(part("hour")));
+  return "";
+}
+
+function createHarness(secret: string | null = SECRET, now?: Date): Harness {
   const properties = new Map<string, string>();
   if (secret !== null) properties.set("REPORT_HMAC_SECRET", secret);
   const cache = new Map<string, string>();
   const emails: Array<Record<string, unknown>> = [];
+  const fixedNow = now ? now.getTime() : null;
+
+  class SandboxDate extends Date {
+    constructor(value?: number) {
+      if (value === undefined) super(fixedNow ?? Date.now());
+      else super(value);
+    }
+
+    static now(): number {
+      return fixedNow ?? Date.now();
+    }
+  }
 
   const output = (text: string) => ({
     text,
@@ -53,7 +91,7 @@ function createHarness(secret: string | null = SECRET): Harness {
     Number,
     String,
     isFinite,
-    Date,
+    Date: SandboxDate,
     ContentService: {
       MimeType: { JSON: "application/json" },
       createTextOutput: (text: string) => output(text),
@@ -81,6 +119,8 @@ function createHarness(secret: string | null = SECRET): Harness {
     Utilities: {
       DigestAlgorithm: { SHA_256: "SHA_256" },
       Charset: { UTF_8: "UTF_8" },
+      formatDate: (date: Date, timeZone: string, format: string) =>
+        formatCasablanca(date, timeZone, format),
       computeDigest: (_algorithm: string, value: string) =>
         Array.from(createHash("sha256").update(String(value), "utf8").digest()),
       computeHmacSha256Signature: (value: string, key: string) =>
@@ -93,26 +133,33 @@ function createHarness(secret: string | null = SECRET): Harness {
     },
   });
 
-  runInContext(`${SOURCE}\n;globalThis.__doGet = doGet; globalThis.__doPost = doPost;`, context);
+  runInContext(
+    `${SOURCE}\n;globalThis.__doGet = doGet; globalThis.__doPost = doPost; globalThis.__checkDailyReport = checkDailyReport;`,
+    context,
+  );
   const sandbox = context as unknown as {
     __doPost: (event: { postData: { contents: string } }) => { text: string };
     __doGet: () => { text: string };
+    __checkDailyReport: () => void;
   };
 
   return {
     post: (envelope: unknown) => JSON.parse(sandbox.__doPost({ postData: { contents: JSON.stringify(envelope) } }).text),
     postRaw: (raw: string) => JSON.parse(sandbox.__doPost({ postData: { contents: raw } }).text),
     get: () => JSON.parse(sandbox.__doGet().text),
+    checkDailyReport: () => sandbox.__checkDailyReport(),
     emails,
     properties,
     cache,
   };
 }
 
+const TODAY = casablancaDate(new Date());
+
 const FIELDS: SignedFields = {
   mode: "daily",
-  dedupeKey: "2026-11-19",
-  subject: "[MP LIBRARY] Rapport quotidien — 2026-11-19 — OK",
+  dedupeKey: `daily:${TODAY}`,
+  subject: `[MP LIBRARY] Rapport quotidien — ${TODAY} — OK`,
   text: "Rapport texte",
   html: "<p>Rapport HTML</p>",
 };
@@ -127,7 +174,7 @@ describe("Apps Script : réception signée", () => {
     assert.equal(harness.emails.length, 1);
     assert.equal(harness.emails[0].subject, FIELDS.subject);
     assert.equal(harness.emails[0].to, "hourmatriad07@gmail.com");
-    assert.equal(harness.properties.get("sent:2026-11-19") !== undefined, true);
+    assert.equal(harness.properties.get(`sent:daily:${TODAY}`) !== undefined, true);
   });
 
   test("un second envoi pour la même date est un doublon sans second email", () => {
@@ -144,12 +191,38 @@ describe("Apps Script : réception signée", () => {
 
   test("un mode test utilise une clé distincte sans bloquer le rapport quotidien", () => {
     const harness = createHarness();
-    harness.post(signEnvelope(SECRET, { ...FIELDS, mode: "test", dedupeKey: "2026-11-19-test-abc" }));
+    const testKey = `test:${TODAY}:abc`;
+    harness.post(signEnvelope(SECRET, { ...FIELDS, mode: "test", dedupeKey: testKey }));
     harness.post(signEnvelope(SECRET, FIELDS));
 
     assert.equal(harness.emails.length, 2);
-    assert.equal(harness.properties.has("sent:2026-11-19-test-abc"), true);
-    assert.equal(harness.properties.has("sent:2026-11-19"), true);
+    assert.equal(harness.properties.has(`sent:${testKey}`), true);
+    assert.equal(harness.properties.has(`sent:daily:${TODAY}`), true);
+  });
+
+  test("une clé quotidienne périmée est refusée sans consommer le créneau", () => {
+    const harness = createHarness();
+    const reply = harness.post(
+      signEnvelope(SECRET, { ...FIELDS, dedupeKey: "daily:1999-01-01" }),
+    );
+
+    assert.equal(reply.ok, false);
+    assert.equal(reply.error, "stale_dedupe_key");
+    assert.equal(harness.emails.length, 0);
+    assert.equal(
+      [...harness.properties.keys()].some((key) => key.startsWith("sent:")),
+      false,
+    );
+  });
+
+  test("une clé hors format est refusée", () => {
+    for (const dedupeKey of ["2026-11-19", "daily:19-11-2026", "test:2026-11-19:abc:def"]) {
+      const harness = createHarness();
+      const reply = harness.post(signEnvelope(SECRET, { ...FIELDS, dedupeKey }));
+      assert.equal(reply.ok, false, dedupeKey);
+      assert.equal(reply.error, "bad_dedupe_key", dedupeKey);
+      assert.equal(harness.emails.length, 0, dedupeKey);
+    }
   });
 
   test("une signature invalide est refusée sans email", () => {
@@ -216,6 +289,43 @@ describe("Apps Script : réception signée", () => {
     const reply = harness.post({ ...envelope, version: 2 });
     assert.equal(reply.ok, false);
     assert.equal(reply.error, "unsupported_version");
+  });
+});
+
+describe("Apps Script : détection de rapport manquant", () => {
+  function atUtcHour(hour: number): Date {
+    const now = new Date();
+    now.setUTCHours(hour, 0, 0, 0);
+    return now;
+  }
+
+  test("alerte une seule fois après 9 h locales quand aucun rapport n'est reçu", () => {
+    const now = atUtcHour(12);
+    const localNow = casablancaDate(now);
+    const harness = createHarness(SECRET, now);
+
+    harness.checkDailyReport();
+    harness.checkDailyReport();
+
+    assert.equal(harness.emails.length, 1);
+    assert.match(String(harness.emails[0].subject), new RegExp(localNow));
+    assert.equal(harness.properties.has(`deadman:${localNow}`), true);
+  });
+
+  test("aucune alerte avant 9 h locales", () => {
+    const harness = createHarness(SECRET, atUtcHour(5));
+    harness.checkDailyReport();
+    assert.equal(harness.emails.length, 0);
+  });
+
+  test("aucune alerte quand le rapport du jour est déjà reçu", () => {
+    const now = atUtcHour(12);
+    const localNow = casablancaDate(now);
+    const harness = createHarness(SECRET, now);
+    harness.properties.set(`sent:daily:${localNow}`, "2026-01-01T00:00:00.000Z");
+
+    harness.checkDailyReport();
+    assert.equal(harness.emails.length, 0);
   });
 });
 

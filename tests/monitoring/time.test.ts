@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import {
+  alertDedupeKey,
   dedupeKeyFor,
   formatDuration,
   isScheduledSendHour,
@@ -57,19 +58,26 @@ describe("temps : fuseau du rapport", () => {
 });
 
 describe("temps : idempotence", () => {
-  test("le rapport quotidien a une clé par date", () => {
-    assert.equal(dedupeKeyFor("2026-11-19", "daily", "12345"), "2026-11-19");
+  test("le rapport quotidien a une clé par date, préfixée par le mode", () => {
+    assert.equal(dedupeKeyFor("2026-11-19", "daily", "12345"), "daily:2026-11-19");
   });
 
   test("un test manuel ne consomme pas l'emplacement quotidien", () => {
     const key = dedupeKeyFor("2026-11-19", "test", "run-abc-123");
-    assert.equal(key, "2026-11-19-test-run-abc-123");
-    assert.notEqual(key, "2026-11-19");
+    assert.equal(key, "test:2026-11-19:run-abc-123");
+    assert.notEqual(key, "daily:2026-11-19");
     assert.notEqual(dedupeKeyFor("2026-11-19", "test", "autre-run"), key);
   });
 
   test("un identifiant de run vide reste utilisable", () => {
-    assert.equal(dedupeKeyFor("2026-11-19", "test", ""), "2026-11-19-test-manual");
+    assert.equal(dedupeKeyFor("2026-11-19", "test", ""), "test:2026-11-19:manual");
+  });
+
+  test("une alerte a une clé distincte d'un rapport ou d'un test", () => {
+    const alert = alertDedupeKey("2026-11-19", "42");
+    assert.equal(alert, "test:2026-11-19:alert-42");
+    assert.notEqual(alert, dedupeKeyFor("2026-11-19", "test", "42"));
+    assert.notEqual(alert, dedupeKeyFor("2026-11-19", "daily", "42"));
   });
 });
 

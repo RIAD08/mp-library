@@ -109,7 +109,11 @@ async function main(): Promise<number> {
 
   const [github, vercel, uptimerobot, neon] = await Promise.all([
     runCollector("github", () =>
-      collectGithub({ repo: config.githubRepo, token: config.githubToken }),
+      collectGithub({
+        repo: config.githubRepo,
+        token: config.githubToken,
+        adminToken: config.githubAdminToken,
+      }),
     ),
     runCollector("vercel", () =>
       collectVercel({

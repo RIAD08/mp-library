@@ -7,6 +7,8 @@ export type ReportConfig = {
   targetUrl: string;
   githubRepo: string;
   githubToken: string | null;
+  /** Optional token with Administration: read (branch protection/rulesets). */
+  githubAdminToken: string | null;
   vercelToken: string | null;
   vercelTeamId: string | null;
   vercelTeamSlug: string;
@@ -62,6 +64,7 @@ export function loadConfig(
     targetUrl: (read(env, "REPORT_TARGET_URL") ?? DEFAULT_TARGET_URL).replace(/\/+$/, ""),
     githubRepo: read(env, "REPORT_GITHUB_REPO", "GITHUB_REPOSITORY") ?? DEFAULT_GITHUB_REPO,
     githubToken: read(env, "REPORT_GITHUB_TOKEN", "GITHUB_TOKEN", "GH_REPORT_TOKEN"),
+    githubAdminToken: read(env, "REPORT_ADMIN_TOKEN", "GITHUB_ADMIN_TOKEN"),
     vercelToken: read(env, "VERCEL_TOKEN"),
     vercelTeamId: read(env, "VERCEL_TEAM_ID"),
     vercelTeamSlug: read(env, "VERCEL_TEAM_SLUG") ?? DEFAULT_VERCEL_TEAM_SLUG,
@@ -91,6 +94,7 @@ export function loadConfig(
 export function sourcePresence(config: ReportConfig): Metrics {
   return {
     github: config.githubToken !== null,
+    github_admin: config.githubAdminToken !== null,
     vercel: config.vercelToken !== null,
     uptimerobot: config.uptimeRobotKey !== null,
     neon_sql: config.neonReadonlyUrl !== null,

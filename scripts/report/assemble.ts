@@ -153,7 +153,7 @@ function buildHumanActions(sections: readonly Section[], facts: Metrics): string
 
   if (blocked(sections, "github")) {
     actions.push(
-      "Fournir un jeton GitHub en lecture (GITHUB_TOKEN avec contents/pull-requests/issues/security-events: read) pour vérifier Dependabot, les PR et la protection de branche.",
+      "Fournir un jeton GitHub en lecture (GITHUB_TOKEN avec actions/contents/pull-requests/issues/security-events: read) pour vérifier la CI, Dependabot, les PR et les issues. La protection de branche exige en plus REPORT_ADMIN_TOKEN (jeton fine-grained « Administration: read »), impossible à accorder à GITHUB_TOKEN.",
     );
   }
   if (blocked(sections, "vercel")) {
@@ -169,7 +169,7 @@ function buildHumanActions(sections: readonly Section[], facts: Metrics): string
   }
   if (facts.site_challenged === true) {
     actions.push(
-      "Bot Protection challenge les requêtes automatisées : prévoir un contournement de supervision (règle Firewall dédiée ou vérification via UptimeRobot) plutôt que de désactiver la protection.",
+      "Bot Protection challenge les requêtes automatisées : décider d'une règle Firewall dédiée (allow-rule) ou s'appuyer sur UptimeRobot, sans désactiver ni affaiblir la protection. Les challenges restent rapportés BLOCKED, jamais contournés.",
     );
   }
 

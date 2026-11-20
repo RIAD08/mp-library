@@ -21,6 +21,14 @@ function healthyQuery(): SqlQuery {
   return async (text: string) => {
     const query = text as keyof typeof READ_ONLY_QUERIES;
     const byText: Record<string, unknown[]> = {
+      [READ_ONLY_QUERIES.role]: [
+        {
+          role_name: "monitor",
+          is_superuser: false,
+          can_create_roles: false,
+          feedback_owner: "owner_role",
+        },
+      ],
       [READ_ONLY_QUERIES.selectOne]: [{ ok: 1 }],
       [READ_ONLY_QUERIES.tables]: [{ table_name: "feedback" }, { table_name: "feedback_attempt" }],
       [READ_ONLY_QUERIES.feedbackColumns]: [{ column_name: "email_status" }],
@@ -105,7 +113,7 @@ describe("Neon : collecteur", () => {
     assert.equal(output.facts.neon_sql_ok, false);
   });
 
-  test("exécute SELECT 1 et les agrégats en lecture seule", async () => {
+  test("vérifie le rôle avant d'exécuter SELECT 1 et les agrégats", async () => {
     const executed: string[] = [];
     const output = await collectNeon({
       readonlyUrl: "postgres://lecteur:secret@db.example/mp",
@@ -117,27 +125,35 @@ describe("Neon : collecteur", () => {
       },
     });
 
+    assert.equal(neonSection(output).checks.find((check) => check.id === "neon:role")?.status, "OK");
+    assert.equal(output.facts.neon_role_verified, true);
     assert.equal(neonSection(output).checks.find((check) => check.id === "neon:sql")?.status, "OK");
     assert.equal(output.facts.neon_sql_ok, true);
     assert.equal(output.facts.feedback_total, 12);
     assert.equal(output.facts.feedback_sent, 12);
     assert.equal(output.facts.feedback_failed, 0);
     assert.equal(sectionStatus(neonSection(output)), "OK");
+    assert.equal(executed[0], READ_ONLY_QUERIES.role);
     for (const text of executed) assert.doesNotThrow(() => assertReadOnlySql(text));
   });
 
-  test("une base injoignable est CRITICAL, jamais OK", async () => {
+  test("une base injoignable est CRITICAL, jamais OK, et arrête les requêtes", async () => {
+    const executed: string[] = [];
     const output = await collectNeon({
       readonlyUrl: "postgres://lecteur:secret@db.example/mp",
       apiKey: null,
       projectId: null,
-      queryFactory: () => async () => {
+      queryFactory: () => async (text: string) => {
+        executed.push(text);
         throw new Error("ECONNREFUSED");
       },
     });
 
-    assert.equal(neonSection(output).checks.find((check) => check.id === "neon:sql")?.status, "CRITICAL");
+    assert.equal(neonSection(output).checks.find((check) => check.id === "neon:role")?.status, "CRITICAL");
     assert.equal(output.facts.neon_sql_ok, false);
+    assert.equal(output.facts.neon_role_verified, false);
+    assert.equal(sectionStatus(neonSection(output)), "CRITICAL");
+    assert.deepEqual(executed, [READ_ONLY_QUERIES.role]);
   });
 
   test("un rôle absent est BLOCKED et le message n'est pas exposé", async () => {
@@ -150,9 +166,74 @@ describe("Neon : collecteur", () => {
       },
     });
 
-    const sql = neonSection(output).checks.find((check) => check.id === "neon:sql");
-    assert.equal(sql?.status, "BLOCKED");
-    assert.doesNotMatch(sql?.detail ?? "", /password|lecteur/i);
+    const role = neonSection(output).checks.find((check) => check.id === "neon:role");
+    assert.equal(role?.status, "BLOCKED");
+    assert.doesNotMatch(role?.detail ?? "", /password|lecteur/i);
+    assert.equal(sectionStatus(neonSection(output)), "BLOCKED");
+  });
+
+  test("un superutilisateur est BLOCKED sans requête supplémentaire", async () => {
+    const executed: string[] = [];
+    const output = await collectNeon({
+      readonlyUrl: "postgres://lecteur:secret@db.example/mp",
+      apiKey: null,
+      projectId: null,
+      queryFactory: () => async (text: string) => {
+        executed.push(text);
+        return [
+          { role_name: "owner", is_superuser: true, can_create_roles: true, feedback_owner: "owner" },
+        ];
+      },
+    });
+
+    assert.equal(neonSection(output).checks.find((check) => check.id === "neon:role")?.status, "BLOCKED");
+    assert.deepEqual(executed, [READ_ONLY_QUERIES.role]);
+    assert.equal(sectionStatus(neonSection(output)), "BLOCKED");
+  });
+
+  test("le propriétaire de la table feedback est BLOCKED", async () => {
+    const output = await collectNeon({
+      readonlyUrl: "postgres://lecteur:secret@db.example/mp",
+      apiKey: null,
+      projectId: null,
+      queryFactory: () => async () => [
+        { role_name: "owner", is_superuser: false, can_create_roles: false, feedback_owner: "owner" },
+      ],
+    });
+
+    const role = neonSection(output).checks.find((check) => check.id === "neon:role");
+    assert.equal(role?.status, "BLOCKED");
+    assert.match(role?.detail ?? "", /propriétaire/);
+  });
+
+  test("un rôle avec CREATEDB/CREATEROLE est WARNING", async () => {
+    const output = await collectNeon({
+      readonlyUrl: "postgres://lecteur:secret@db.example/mp",
+      apiKey: null,
+      projectId: null,
+      queryFactory: () => async (text: string) => {
+        if (text === READ_ONLY_QUERIES.role) {
+          return [
+            { role_name: "monitor", is_superuser: false, can_create_roles: true, feedback_owner: "owner_role" },
+          ];
+        }
+        return healthyQuery()(text);
+      },
+    });
+
+    assert.equal(neonSection(output).checks.find((check) => check.id === "neon:role")?.status, "WARNING");
+  });
+
+  test("une identité illisible est BLOCKED", async () => {
+    const output = await collectNeon({
+      readonlyUrl: "postgres://lecteur:secret@db.example/mp",
+      apiKey: null,
+      projectId: null,
+      queryFactory: () => async () => [{ is_superuser: false }],
+    });
+
+    assert.equal(neonSection(output).checks.find((check) => check.id === "neon:role")?.status, "BLOCKED");
+    assert.equal(output.facts.neon_role_verified, false);
   });
 
   test("un échec de notification feedback est WARNING", async () => {

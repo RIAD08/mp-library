@@ -75,6 +75,15 @@ postgresql://mp_library_monitor:<mot-de-passe>@<hôte-neon>/<base>?sslmode=requi
 
 Le collecteur n'exécute que des `SELECT` constantes, refuse les commentaires, les instructions multiples et tout mot-clé d'écriture (`INSERT`, `UPDATE`, `DELETE`, `DROP`, `ALTER`, `TRUNCATE`, `SET`, `INTO`…). Un test le vérifie.
 
+Avant toute autre requête, le collecteur exécute une **requête d'identité** (`current_user`, `rolsuper`, `rolcreatedb/rolcreaterole`, propriétaire de `feedback`) :
+
+- rôle superutilisateur ou propriétaire de `feedback` → **BLOCKED**, aucune requête supplémentaire ;
+- privilèges `CREATEDB`/`CREATEROLE` → **WARNING** ;
+- identité illisible ou connexion refusée → **BLOCKED** (fail-closed) ;
+- table `feedback` absente → **WARNING** (propriété non vérifiable).
+
+Cette vérification ne lit jamais `DATABASE_URL`, n'utilise aucun identifiant propriétaire et n'écrit rien. Elle prouve le **rôle**, pas seulement la forme des requêtes.
+
 > Le monitoring ne crée aucune table et ne modifie aucun schéma. Si le schéma évolue, accordez `SELECT` sur les nouvelles tables nécessaires.
 
 ---
@@ -148,7 +157,8 @@ Le client et le récepteur interprètent ce secret comme une chaîne UTF-8 : une
 - HMAC-SHA256 sur `"v1" <US> timestamp <US> nonce <US> sha256(...)`.
 - Fenêtre : 5 minutes dans le passé, 1 minute dans le futur.
 - Anti-rejeu : nonce mis en cache 10 minutes.
-- Anti-doublon : propriété permanente `sent:<clé>` ; un second envoi pour la même date répond `{ok:true, duplicate:true}` **sans** second email.
+- Anti-doublon : propriété permanente `sent:<clé>` ; les clés sont typées `daily:<AAAA-MM-JJ>` et `test:<AAAA-MM-JJ>:<run>`. Un second envoi pour la même clé répond `{ok:true, duplicate:true}` **sans** second email.
+- Une clé `daily:` n'est acceptée que si sa date est **celle du jour** en `Africa/Casablanca` ; une clé périmée ou forgée est refusée (`stale_dedupe_key`) et ne peut donc pas consommer un créneau futur.
 - Limite : 20 rapports/heure.
 - Apps Script répond **toujours HTTP 200** : le client lit le champ JSON `ok`, jamais le code HTTP.
 - Aucun mot de passe Gmail, aucun OAuth : `MailApp.sendEmail`.
@@ -158,7 +168,10 @@ Le client et le récepteur interprètent ce secret comme une chaîne UTF-8 : une
 | Situation | Réponse JSON | Email |
 |---|---|---|
 | Enveloppe valide | `{"ok":true,"delivered":true}` | 1 |
-| Même date, nouvel envoi | `{"ok":true,"duplicate":true}` | 0 |
+| Même clé, nouvel envoi | `{"ok":true,"duplicate":true}` | 0 |
+| Clé `daily:` du jour | acceptée | 1 |
+| Clé `daily:` périmée ou forgée | `{"ok":false,"error":"stale_dedupe_key"}` | 0 |
+| Clé hors format | `{"ok":false,"error":"bad_dedupe_key"}` | 0 |
 | Signature invalide | `{"ok":false,"error":"bad_signature"}` | 0 |
 | Horodatage hors fenêtre | `{"ok":false,"error":"expired"}` | 0 |
 | Même nonce rejoué | `{"ok":false,"error":"replay"}` | 0 |
@@ -170,6 +183,28 @@ Le client et le récepteur interprètent ce secret comme une chaîne UTF-8 : une
 
 - **Apps Script → Executions** : voir chaque exécution et ses erreurs.
 - Le code ne journalise jamais le contenu du rapport ni le secret, seulement la clé de date.
+
+### 7.5 Détection du rapport manquant (dead-man switch)
+
+Un rapport quotidien peut manquer sans qu'aucune alerte GitHub ne se déclenche (cron désactivé, secrets supprimés, workflow désactivé). Le récepteur expose donc `checkDailyReport()` :
+
+1. dans l'éditeur Apps Script, exécuter **une fois** `checkDailyReport` pour autoriser `MailApp` si nécessaire ;
+2. **Triggers** (icône horloge) → **Add Trigger** :
+   - fonction : `checkDailyReport` ;
+   - source : **Time-driven** ;
+   - type : **Day timer** ;
+   - heure : **09:00–10:00** (ou plus tard), fuseau du projet sur `Africa/Casablanca` ;
+3. comportement :
+   - avant 09:00 locale, aucune action ;
+   - si `sent:daily:<aujourd'hui>` existe, aucune action ;
+   - sinon, **un seul** email d'alerte par jour, puis propriété `deadman:<aujourd'hui>`.
+
+Limites assumées :
+
+- Apps Script ne peut pas prouver qu'un workflow GitHub **aurait dû** s'exécuter ; il constate seulement l'absence de rapport signé.
+- Le déclencheur dépend des quotas Google (largement suffisants : un appel/jour) et doit être recréé si le projet Apps Script est remplacé.
+- Un rapport rejeté par HMAC ne stocke pas `sent:daily:` : l'alerte se déclenche, ce qui est le comportement voulu.
+- Aucun service externe payant ni dépendance supplémentaire n'est utilisé.
 
 ---
 
@@ -185,8 +220,11 @@ Le client et le récepteur interprètent ce secret comme une chaîne UTF-8 : une
 | `NEON_API_KEY` | recommandé | console Neon, lecture seule |
 | `REPORT_WEBHOOK_URL` | oui | §7 (URL `/exec`) |
 | `REPORT_HMAC_SECRET` | oui | §6 |
+| `REPORT_ADMIN_TOKEN` | facultatif | jeton fine-grained avec **Administration: read**, uniquement pour la protection de branche et les rulesets |
 
-`GITHUB_TOKEN` est fourni automatiquement par GitHub Actions ; il n'y a pas de secret à créer. Les permissions du workflow (`contents`, `issues`, `pull-requests`, `security-events` en lecture) sont déjà déclarées.
+`GITHUB_TOKEN` est fourni automatiquement par GitHub Actions ; il n'y a pas de secret à créer. Les permissions du workflow (`actions`, `contents`, `issues`, `pull-requests`, `security-events` en lecture) sont déjà déclarées.
+
+> **Pourquoi `REPORT_ADMIN_TOKEN` est séparé :** `administration` n'est **pas** une permission accordable à `GITHUB_TOKEN` (elle n'existe pas dans la liste des clés `permissions:`). Sans ce jeton, la protection de branche et les rulesets sont rapportés `UNKNOWN`/`BLOCKED` — jamais « absents ». Ne jamais ajouter `administration: read` au workflow : la clé est invalide et le rendrait non démarrable.
 
 **Variables (facultatives, valeurs par défaut dans le code) :**
 
@@ -208,6 +246,8 @@ gh secret set NEON_READONLY_DATABASE_URL --repo RIAD08/mp-library
 gh secret set NEON_API_KEY --repo RIAD08/mp-library
 gh secret set REPORT_WEBHOOK_URL --repo RIAD08/mp-library
 gh secret set REPORT_HMAC_SECRET --repo RIAD08/mp-library
+# Facultatif : protection de branche / rulesets uniquement
+gh secret set REPORT_ADMIN_TOKEN --repo RIAD08/mp-library
 ```
 
 `gh` demande la valeur en interactif : elle n'apparaît pas dans l'historique du shell.
@@ -217,7 +257,7 @@ gh secret set REPORT_HMAC_SECRET --repo RIAD08/mp-library
 ## 9. Première validation (avant fusion)
 
 1. Pousser la branche et ouvrir une PR.
-2. Vérifier que **CI** passe : lint, `tsc`, 296 tests, build.
+2. Vérifier que **CI** passe : lint, `tsc`, la suite de tests, build.
 3. **Actions → Rapport quotidien MP Library → Run workflow** :
    - mode : **test** ;
    - le job doit réussir et produire l'artefact `daily-report-<run_id>`.
@@ -244,6 +284,13 @@ Un run `test` utilise une clé d'idempotence distincte : il **ne consomme pas** 
    - `Actions` : un seul run a envoyé, l'autre a été ignoré par la garde horaire.
 5. Vérifier que l'artefact du run planifié est présent.
 
+### Dead-man switch (rapport manquant)
+
+1. Créer le déclencheur quotidien `checkDailyReport` (§7.5) après le premier email réussi.
+2. Le lendemain, vérifier qu'aucune alerte « Aucun rapport quotidien » n'arrive lorsque le rapport a bien été reçu.
+3. Test négatif contrôlé (facultatif, en connaissance de cause) : supprimer `sent:daily:<date>` **après** le créneau et exécuter `checkDailyReport` manuellement ; une alerte unique doit arriver. La propriété `deadman:<date>` empêche les répétitions.
+4. Une alerte reçue alors que le workflow semblait vert signale un problème de livraison (HMAC, webhook, quota), pas nécessairement un cron arrêté.
+
 ### Planification et fuseau horaire
 
 - Le cron GitHub est en **UTC** : `06:00` et `07:00`.
@@ -259,6 +306,15 @@ node -e "console.log(new Intl.DateTimeFormat('fr-FR',{timeZone:'Africa/Casablanc
 ```
 
 > Le rapport n'est pas « rattrapé » pour une date passée : chaque exécution est un instantané du jour courant.
+
+### Identité de surveillance et Bot Protection
+
+- Toutes les requêtes portent `User-Agent: mp-library-monitor/1.0 (+https://github.com/RIAD08/mp-library)`.
+- Aucune usurpation de navigateur (Chrome/Safari) : les sondes ne cherchent pas à tromper Bot Protection.
+- Un challenge (`429` + `x-vercel-mitigated: challenge`) est rapporté **BLOCKED**, jamais `OK` ni `CRITICAL`.
+- Aucun cookie ou jeton de challenge n'est lu, stocké ou rejoué.
+- Une règle Firewall dédiée (allow-rule) ou UptimeRobot peut rétablir une mesure fiable **sans** désactiver ni affaiblir la protection.
+- Un certificat TLS expiré est **CRITICAL** avec conseil de renouvellement ; une vérification impossible reste `WARNING` (non prouvée).
 
 ---
 
@@ -300,14 +356,19 @@ Pour l'activer : fusionner le code (déjà dans la branche) puis approuver le d�
 | Job en échec, code `2` | `REPORT_WEBHOOK_URL` ou `REPORT_HMAC_SECRET` absent/trop court | recréer les secrets (§6, §7) |
 | Job en échec, code `1` | envoi refusé ou réseau | lire `error`, `status`, `attempts` dans les logs et `.report/*-send-error.json` |
 | `bad_signature` | secrets différents entre GitHub et Apps Script | recopier la même valeur des deux côtés |
+| `stale_dedupe_key` | enveloppe `daily:` avec une date ≠ aujourd'hui (Afrique/Casablanca) | vérifier l'horloge/le mode ; ne jamais forger la clé |
+| `bad_dedupe_key` | clé hors format `daily:<date>` / `test:<date>:<run>` | mettre à jour le client et le récepteur ensemble |
 | `expired` | horloge décalée de plus de 5 min | vérifier l'heure du runner et d'Apps Script |
 | `replay` | rejeu réel ou reprise après réponse perdue | une reprise est traitée comme livrée ; sinon vérifier l'origine |
 | `rate_limited` | plus de 20 rapports/heure | attendre l'heure suivante |
 | `not_configured` | propriété Apps Script absente | renseigner `REPORT_HMAC_SECRET` |
+| Protection de branche `BLOCKED` | `GITHUB_TOKEN` ne peut pas lire l'administration | ajouter `REPORT_ADMIN_TOKEN` (Administration: read) ; l'absence n'est jamais affirmée sans preuve |
 | Site `BLOCKED` / `429` | Bot Protection challenge le runner | comportement attendu ; se fier à UptimeRobot, ne pas désactiver la protection |
-| GitHub `403` / `BLOCKED` Dependabot | permissions ou offre GitHub | vérifier `security-events: read` et l'offre |
+| GitHub `403` / `BLOCKED` Dependabot | permissions ou offre GitHub | vérifier `actions: read`, `security-events: read` et l'offre |
 | Vercel `403` | jeton sans portée équipe | recréer un jeton Viewer sur `riad08` |
+| Neon `BLOCKED` rôle | superutilisateur, propriétaire des tables ou identité illisible | utiliser un rôle dédié `SELECT` (§3) ; aucune requête n'est exécutée si l'identité n'est pas vérifiée |
 | Neon `BLOCKED` credentials | rôle/password invalide | recréer le rôle lecture seule (§3) |
+| Certificat TLS `CRITICAL` « expiré » | certificat arrivé à échéance | renouveler le certificat avant toute autre analyse |
 | `npm run build` échoue sans `DATABASE_URL` | accès base au build | vérifier que `/api/health` appelle `connection()` avant toute requête |
 | CI rouge sur les tests | régression | corriger avant fusion ; ne jamais désactiver un test |
 
@@ -328,9 +389,10 @@ Pour l'activer : fusionner le code (déjà dans la branche) puis approuver le d�
 
 ### Forcer un nouvel envoi le même jour (exceptionnel)
 
-1. Apps Script → Script properties → supprimer `sent:<AAAA-MM-JJ>`.
+1. Apps Script → Script properties → supprimer `sent:daily:<AAAA-MM-JJ>`.
 2. Relancer le workflow.
 3. Cette opération **peut envoyer un doublon** : à faire uniquement avec accord explicite.
+4. Supprimer aussi `deadman:<AAAA-MM-JJ>` si une alerte de rapport manquant a déjà été envoyée ce jour-là.
 
 ### Révoquer un secret compromis
 
@@ -369,6 +431,7 @@ Pour l'activer : fusionner le code (déjà dans la branche) puis approuver le d�
 | `NEON_API_KEY` | 90 jours | lecture seule |
 | Mot de passe `mp_library_monitor` | 90 jours | `ALTER ROLE ... PASSWORD` puis mise à jour du secret |
 | `REPORT_HMAC_SECRET` | 180 jours ou en cas de doute | mettre à jour **GitHub et Apps Script** en même temps |
+| `REPORT_ADMIN_TOKEN` | 90 jours si utilisé | jeton fine-grained `Administration: read` uniquement |
 
 Procédure commune :
 
@@ -388,7 +451,7 @@ Une rotation HMAC mal synchronisée provoque `bad_signature` : c'est visible, sa
 |---|---|---|
 | GitHub Actions (dépôt privé) | 2 000 min/mois | ~1–2 min/jour, < 5 % |
 | Cron GitHub | retards possibles, désactivation après 60 j d'inactivité | double cron + garde ; maintenir le dépôt actif |
-| Apps Script | 6 min/exécution, quotas journaliers | largement suffisant |
+| Apps Script | 6 min/exécution, quotas journaliers | largement suffisant ; le déclencheur dead-man consomme un appel/jour |
 | Gmail `MailApp` | ~100 destinataires/jour | 1 email/jour |
 | Vercel / UptimeRobot / Neon API | quotas lecture élevés | négligeable |
 | Coût total | **0 €** | aucun abonnement ajouté |
@@ -398,8 +461,11 @@ Une rotation HMAC mal synchronisée provoque `bad_signature` : c'est visible, sa
 ## 17. Ce qu'il ne faut jamais faire
 
 - Utiliser `DATABASE_URL` (rôle propriétaire) pour la surveillance.
+- Utiliser un rôle superutilisateur ou propriétaire des tables pour la surveillance.
 - Envoyer un `POST /api/feedback` de test ou écrire dans `feedback`.
 - Désactiver Bot Protection pour faire passer les sondes.
+- Usurper un navigateur (`User-Agent` Chrome/Safari) ou tenter de résoudre un challenge.
+- Ajouter `administration: read` aux permissions du workflow (clé invalide pour `GITHUB_TOKEN`).
 - Mettre un secret dans le dépôt, un log, une capture ou ce document.
 - Déployer, modifier les variables de production, les domaines ou le DNS sans approbation.
 - Fusionner automatiquement une PR Dependabot.

@@ -16,13 +16,43 @@ describe("garde-fous : workflows GitHub Actions", () => {
   });
 
   test("le jeton est en lecture seule", () => {
-    assert.match(workflow, /permissions:\s*\n\s+contents: read/);
-    assert.match(workflow, /issues: read/);
-    assert.match(workflow, /pull-requests: read/);
-    assert.match(workflow, /security-events: read/);
-    assert.doesNotMatch(workflow, /contents:\s*write/);
-    assert.doesNotMatch(workflow, /pull-requests:\s*write/);
-    assert.doesNotMatch(workflow, /actions:\s*write/);
+    const permissions = workflow.match(
+      /permissions:\s*\n((?:\s+[a-z-]+:\s*(?:read|write|none)\s*\n)+)/,
+    )?.[1];
+    assert.ok(permissions, "bloc permissions introuvable");
+    assert.match(permissions, /contents:\s*read/);
+    assert.match(permissions, /actions:\s*read/);
+    assert.match(permissions, /issues:\s*read/);
+    assert.match(permissions, /pull-requests:\s*read/);
+    assert.match(permissions, /security-events:\s*read/);
+    assert.doesNotMatch(permissions, /:\s*write/);
+  });
+
+  test("n'utilise pas de permission GITHUB_TOKEN inexistante", () => {
+    // `administration` n'est pas une clé valide pour GITHUB_TOKEN ; l'ajouter
+    // rendrait le workflow invalide. La protection est lue via un jeton
+    // optionnel, sinon UNKNOWN/BLOCKED.
+    assert.doesNotMatch(workflow, /^\s+administration:/m);
+    assert.match(workflow, /REPORT_ADMIN_TOKEN/);
+  });
+
+  test("aucun secret au niveau du job", () => {
+    const jobEnv = workflow.match(/jobs:[\s\S]*?\n {4}env:\n([\s\S]*?)\n {4}steps:/)?.[1];
+    assert.ok(jobEnv, "bloc env du job introuvable");
+    assert.doesNotMatch(jobEnv, /secrets\./);
+  });
+
+  test("l'étape d'alerte ne reçoit que le webhook et le secret HMAC", () => {
+    const alertStep = workflow.split("- name: Send failure alert")[1] ?? "";
+    const env = alertStep.match(/\n\s+env:\n([\s\S]*?)\n\s+run:/)?.[1] ?? "";
+    const keys = [...env.matchAll(/^\s+([A-Z0-9_]+):/gm)].map((match) => match[1]);
+    assert.deepEqual(keys.sort(), ["REPORT_HMAC_SECRET", "REPORT_WEBHOOK_URL"]);
+    assert.doesNotMatch(env, /GITHUB_TOKEN|VERCEL_TOKEN|NEON_/);
+  });
+
+  test("l'installation ne reçoit aucun secret", () => {
+    const installStep = workflow.split("- name: Install dependencies")[1]?.split("- name:")[0] ?? "";
+    assert.doesNotMatch(installStep, /secrets\./);
   });
 
   test("l'exécution est bornée et non concurrente", () => {
@@ -41,6 +71,30 @@ describe("garde-fous : workflows GitHub Actions", () => {
     assert.match(workflow, /if:\s*failure\(\)/);
     assert.match(workflow, /continue-on-error:\s*true/);
     assert.match(workflow, /node scripts\/report\/alert\.ts/);
+  });
+});
+
+describe("garde-fous : surveillance honnête", () => {
+  test("le collecteur CI cible explicitement le workflow ci.yml", () => {
+    const github = read("scripts/report/collectors/github.ts");
+    assert.match(github, /ciWorkflow \?\? "ci\.yml"/);
+    assert.match(github, /actions\/workflows\/\$\{encodeURIComponent\(ciWorkflow\)\}\/runs/);
+    assert.doesNotMatch(github, /actions\/runs\?branch/);
+  });
+
+  test("aucune usurpation de navigateur et aucun contournement de Bot Protection", () => {
+    const files = [
+      "scripts/report/http.ts",
+      "scripts/report/collectors/website.ts",
+      "scripts/report/collectors/github.ts",
+      "scripts/report/collectors/neon.ts",
+    ];
+    for (const file of files) {
+      const source = read(file);
+      assert.doesNotMatch(source, /Mozilla\/5\.0|Chrome\/\d|Safari\/\d/, file);
+      assert.doesNotMatch(source, /cf_clearance|__cf_bm/i, file);
+    }
+    assert.match(read("scripts/report/http.ts"), /mp-library-monitor/);
   });
 });
 

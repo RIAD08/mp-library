@@ -6,6 +6,8 @@ import {
   canonicalString,
   computeDigest,
   isValidSecret,
+  MAX_HTML_CHARS,
+  MAX_TEXT_CHARS,
   signEnvelope,
   verifyEnvelope,
   type SignedFields,
@@ -106,9 +108,21 @@ describe("signature HMAC : refus", () => {
   });
 
   test("une charge utile HTML trop volumineuse est refusée", () => {
-    const huge = { ...FIELDS, html: "x".repeat(300_001) };
+    const huge = { ...FIELDS, html: "x".repeat(MAX_HTML_CHARS + 1) };
     const envelope = signEnvelope(SECRET, huge, NOW, "nonce-0123456789abcdef");
     assert.deepEqual(verifyEnvelope(SECRET, envelope, NOW), { ok: false, reason: "too_large" });
+  });
+
+  test("une charge utile texte trop volumineuse est refusée", () => {
+    const huge = { ...FIELDS, text: "x".repeat(MAX_TEXT_CHARS + 1) };
+    const envelope = signEnvelope(SECRET, huge, NOW, "nonce-0123456789abcdef");
+    assert.deepEqual(verifyEnvelope(SECRET, envelope, NOW), { ok: false, reason: "too_large" });
+  });
+
+  test("les limites client et récepteur sont identiques (280000 / 60000)", () => {
+    // Doit rester synchronisé avec MAX_HTML_LENGTH / MAX_TEXT_LENGTH de Code.gs.
+    assert.equal(MAX_HTML_CHARS, 280_000);
+    assert.equal(MAX_TEXT_CHARS, 60_000);
   });
 
   test("un nonce déjà vu est un rejeu", () => {

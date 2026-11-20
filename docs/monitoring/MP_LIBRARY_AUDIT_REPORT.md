@@ -272,11 +272,16 @@ GitHub Actions (cron 07:00 Africa/Casablanca)
 
 | Secret | Type | Portée minimale | Où |
 |---|---|---|---|
-| `GH_REPORT_TOKEN` | PAT *fine-grained* | `Contents: read`, `Issues: read`, `Pull requests: read`, `Dependabot alerts: read`, `Metadata: read` — **1 dépôt** | GitHub Actions secrets |
+| `GH_REPORT_TOKEN` / `GITHUB_TOKEN` | PAT *fine-grained* ou jeton de workflow | `Actions: read`, `Contents: read`, `Issues: read`, `Pull requests: read`, `Dependabot alerts: read`, `Security events: read`, `Metadata: read` — **1 dépôt** | GitHub Actions secrets (ou jeton fourni) |
+| `REPORT_ADMIN_TOKEN` | PAT *fine-grained* | `Administration: read` — **1 dépôt** ; uniquement protection de branche/rulesets | GitHub Actions secrets (**facultatif**) |
 | `VERCEL_TOKEN` | Token de compte | rôle **Viewer** sur l'équipe `riad08` | GitHub Actions secrets |
 | `UPTIMEROBOT_API_KEY` | Clé API | **read-only** | GitHub Actions secrets |
+| `NEON_READONLY_DATABASE_URL` | Chaîne PostgreSQL | rôle dédié `SELECT` uniquement | GitHub Actions secrets |
 | `NEON_API_KEY` | Clé API | lecture seule, projet unique | GitHub Actions secrets |
+| `REPORT_WEBHOOK_URL` | URL | Web App Apps Script `/exec` | GitHub Actions secrets |
 | `REPORT_HMAC_SECRET` | 32 octets hex | partagé Apps Script ↔ workflow | GH secret + Script Properties |
+
+> `administration` n'est **pas** une clé `permissions:` valide pour `GITHUB_TOKEN` ; l'ajouter rendrait le workflow invalide. Sans `REPORT_ADMIN_TOKEN`, la protection de branche et les rulesets sont `UNKNOWN`/`BLOCKED`, jamais déclarés absents.
 
 Aucun de ces secrets ne doit apparaître dans le dépôt, dans les logs ou dans le rapport.
 
@@ -327,49 +332,69 @@ Aucun de ces secrets ne doit apparaître dans le dépôt, dans les logs ou dans 
 
 Tant que 1–4 ne sont pas validés, **le système de rapport quotidien doit être considéré comme inexistant**.
 
-### 8.7 État d'implémentation au 19/11/2026
+### 8.7 État d'implémentation au 20/11/2026
 
-**Fichiers créés (non commités) :**
+**Fichiers livrés sur la branche `feat/daily-monitoring-report` :**
 
 | Fichier | Rôle |
 |---|---|
-| `.github/workflows/daily-report.yml` | Cron `0 6,7 * * *`, garde horaire locale, concurrence, timeout 15 min, permissions lecture seule, artefact `.report/`, alerte en cas d'échec |
+| `.github/workflows/daily-report.yml` | Cron `0 6,7 * * *`, garde horaire locale, concurrence, timeout 15 min, permissions lecture seule (`actions`, `contents`, `issues`, `pull-requests`, `security-events`), secrets limités aux étapes concernées, artefact `.report/`, alerte en cas d'échec |
 | `.github/workflows/ci.yml` | `lint`, `tsc --noEmit`, `npm test`, `npm run build` sur `main` et les PR |
 | `.github/dependabot.yml` | PR hebdomadaires groupées, **aucun auto-merge**, pas de montée majeure de Next/React imposée |
 | `scripts/report/index.ts` | Orchestrateur : collecte, assemblage, rendu, signature HMAC, envoi, artefacts, codes de sortie |
 | `scripts/report/alert.ts` | Email d'alerte signé, clé d'idempotence distincte, jamais bloquant pour le job |
-| `scripts/report/collectors/*.ts` | Site/PDF/perf, GitHub, Vercel, UptimeRobot, Neon, Feedback |
-| `scripts/report/{status,render,assemble,sign,send,http,time,config,log,async,types}.ts` | Agrégation, rendu français HTML+Markdown, signature, livraison, timeouts/retries, garde horaire, rédaction des logs |
-| `docs/monitoring/apps-script/Code.gs` | Récepteur Apps Script : HMAC, fenêtre ±5 min, anti-rejeu, anti-doublon par date, rate-limit, `MailApp` |
+| `scripts/report/collectors/*.ts` | Site/PDF/perf (TLS expiré = CRITICAL, UA transparent), GitHub (CI liée à `ci.yml`, verdicts stricts), Vercel, UptimeRobot, Neon (rôle vérifié), Feedback |
+| `scripts/report/{status,render,assemble,sign,send,http,time,config,log,async,types}.ts` | Agrégation, rendu français HTML+Markdown, signature, livraison, timeouts/retries, lecture HTTP bornée, garde horaire, rédaction des logs |
+| `docs/monitoring/apps-script/Code.gs` | Récepteur Apps Script : HMAC, fenêtre ±5 min, anti-rejeu, clés `daily:`/`test:` validées, anti-doublon, dead-man `checkDailyReport`, rate-limit, `MailApp` |
 | `app/api/health/route.ts` + `lib/health.ts` | `SELECT 1` en lecture seule, 200/503, `Cache-Control: no-store`, rendu dynamique via `connection()` — **non déployé** |
-| `tests/monitoring/*.test.ts` | 180 tests dédiés (signature, rejeu, doublon, timeouts, sources absentes, échappement, SQL en lecture seule, récepteur Apps Script, garde-fous CI) |
+| `tests/monitoring/*.test.ts` | **329 tests** au total, dont les tests dédiés à la surveillance (signature, rejeu, doublon, dead-man, verdicts CI, permissions, isolement des secrets, lecture bornée, TLS expiré, rôle Neon, rédaction, Bot Protection, SQL en lecture seule, échappement) |
 | `docs/monitoring/{README.md,SETUP_AND_RECOVERY.md,DAILY_REPORT_SAMPLE.md}` | Mode d'emploi, activation/rotation/reprise, exemple réel de rapport |
 
-**Résultats de validation locale :**
+**Résultats de validation locale (20/11/2026) :**
 
-- `npm test` : **296 tests, 296 succès, 0 échec** (dont les 116 tests existants).
+- `npm test` : **329 tests, 329 succès, 0 échec**.
 - `npm run lint` : succès, 0 avertissement.
-- `npx tsc --noEmit` : succès.
+- `tsc --noEmit` : succès.
 - `npm run build` : succès ; `/api/health` est bien une route dynamique (`ƒ`), aucun accès base au build.
-- `node scripts/report/index.ts --dry-run` : rapport complet produit en **1,3 s**, statut **`BLOCKED`** honnête (jetons absents + challenge Bot Protection), artefacts `.report/` générés et ignorés par Git.
+- `node scripts/report/index.ts --dry-run` : rapport complet produit, statut **`BLOCKED`** honnête (jetons absents + challenge Bot Protection), artefacts `.report/` générés et ignorés par Git.
 
 **Ce qui reste bloqué / non fait :**
 
-1. Création des secrets GitHub (`GITHUB_TOKEN` est fourni par Actions ; restent `VERCEL_TOKEN`, `UPTIMEROBOT_API_KEY`, `NEON_READONLY_DATABASE_URL`, `NEON_API_KEY`, `REPORT_WEBHOOK_URL`, `REPORT_HMAC_SECRET`).
-2. Création du rôle PostgreSQL **lecture seule** sur Neon (le rôle propriétaire n'est jamais utilisé).
-3. Déploiement du récepteur Apps Script et report de son URL `/exec`.
+1. Création des secrets GitHub (`GITHUB_TOKEN` est fourni par Actions ; restent `VERCEL_TOKEN`, `UPTIMEROBOT_API_KEY`, `NEON_READONLY_DATABASE_URL`, `NEON_API_KEY`, `REPORT_WEBHOOK_URL`, `REPORT_HMAC_SECRET`, et `REPORT_ADMIN_TOKEN` si la protection de branche doit être lue).
+2. Création du rôle PostgreSQL **lecture seule** sur Neon (le rôle propriétaire n'est jamais utilisé) et validation par la requête d'identité.
+3. Déploiement du récepteur Apps Script, report de son URL `/exec`, puis création du déclencheur quotidien `checkDailyReport`.
 4. Commit/push de la branche et fusion de la PR (un push sur `main` déclenche un déploiement Vercel de production).
 5. Activation du cron, puis **réception réelle** du premier email et du rapport planifié suivant.
 6. Déploiement optionnel de `/api/health`, soumis à approbation explicite.
 
 **Garde-fou de statut :** une source absente n'est jamais présentée comme saine. Les statuts `OK / WARNING / CRITICAL / UNKNOWN / BLOCKED` distinguent respectivement le vérifié, l'anomalie confirmée, l'incident, l'incertitude et l'impossibilité de vérifier. Le statut global suit `CRITICAL > WARNING > BLOCKED > UNKNOWN > OK`.
 
+### 8.8 Corrections après revue indépendante (F1–F11)
+
+| # | Correction | État |
+|---|---|---|
+| F1 | `actions: read` ajouté ; `administration: read` n'existe pas pour `GITHUB_TOKEN` → jeton optionnel `REPORT_ADMIN_TOKEN` ; 403/404+rulesets illisibles → `BLOCKED`/`UNKNOWN`, jamais « absence » ; garde-fous étendus | Corrigé |
+| F2 | verdict CI strict : `startup_failure` → CRITICAL, `neutral`/`skipped` → WARNING, queued/in-progress/null/inconnu → UNKNOWN, jamais OK ; testé pour chaque état | Corrigé |
+| F3 | la CI interrogée est le workflow `ci.yml` uniquement ; un succès d'un autre workflow ne peut pas masquer un échec | Corrigé |
+| F4 | aucun secret dans l'`env` du job ; secrets limités aux étapes ; `npm ci` n'en voit aucun ; alerte = webhook + HMAC (+ URL de run via variables système) | Corrigé |
+| F5 | lecture HTTP bornée par `Content-Length` et par octets réellement lus, flux annulé au-delà de la limite | Corrigé |
+| F6 | certificat expiré (`CERT_HAS_EXPIRED`) → CRITICAL avec conseil de renouvellement ; vérification impossible → WARNING | Corrigé |
+| F7 | clés `daily:<date>` / `test:<date>:<run>` ; une clé `daily:` périmée est refusée (`stale_dedupe_key`) ; les reprises légitimes restent idempotentes | Corrigé |
+| F8 | rédaction `ghp_`/`gho_`/`ghu_`/`ghs_`/`ghr_`/`github_pat_`, `Bearer`, JWT, hex ; tests unitaires | Corrigé |
+| F9 | UA transparent `mp-library-monitor/1.0` ; aucune usurpation navigateur ; aucun contournement ; challenges rapportés BLOCKED | Corrigé |
+| F10 | requête d'identité avant tout SQL (superuser/propriétaire → BLOCKED, privilèges de création → WARNING, identité illisible → BLOCKED) sans `DATABASE_URL` ni écriture | Corrigé |
+| F11 | déclencheur Apps Script `checkDailyReport` + marqueur `deadman:<date>` ; limites documentées (§7.5 de `SETUP_AND_RECOVERY.md`) | Corrigé (déclencheur à créer) |
+| — | limites de charge alignées client/récepteur sur les mêmes comptes de caractères (280 000 HTML / 60 000 texte) | Corrigé |
+
+> Les collecteurs authentifiés externes (GitHub, Vercel, UptimeRobot, Neon) ne sont **pas validés de bout en bout** : aucun secret réel n'a été créé et aucun appel authentifié n'a été exécuté. Seuls les chemins non authentifiés, les tests locaux et les dry-runs ont été vérifiés.
+
 ---
 
 ## 9. Ce qui a été fait / n'a pas été fait
 
 **Fait :** lecture du dépôt local et de l'historique Git complet, `npm audit`, requêtes HTTP de lecture sur 8 routes, lecture du dashboard Vercel (projet, domaine, variables, firewall, bot protection), lecture du store Neon, tentative d'accès aux 3 autres consoles, rédaction de ce rapport.
-**Fait le 19/11/2026 :** implémentation complète du monitoring et du rapport quotidien (workflows, collecteurs, rendu, signature/HMAC, récepteur Apps Script, endpoint `/api/health`), **296 tests** (dont 180 nouveaux), `lint`, `tsc`, `build` et dry-run réel validés. Aucun secret créé, aucun déploiement, aucun email envoyé.
+**Fait le 19/11/2026 :** implémentation complète du monitoring et du rapport quotidien (workflows, collecteurs, rendu, signature/HMAC, récepteur Apps Script, endpoint `/api/health`), `lint`, `tsc`, `build` et dry-run réel validés. Aucun secret créé, aucun déploiement, aucun email envoyé.
+**Fait le 20/11/2026 :** correction des constats F1–F11 de la revue indépendante (permissions/CI, isolement des secrets, lecture HTTP bornée, TLS, idempotence, rédaction, UA, rôle Neon, dead-man), **329 tests** au vert, `lint`, `tsc`, `build` et nouveau dry-run `BLOCKED` honnête. Aucun merge, aucun déploiement, aucun secret créé, aucun email réel.
 
 **Non fait (volontairement) :** aucune écriture en base, aucun POST sur `/api/feedback`, aucun email, aucun déploiement, aucun commit/push, aucune modification de variable, aucun changement de plan, aucun secret lu ou affiché, aucun scan de vulnérabilité intrusif, aucun accès à `mp-library-b1hq`, aucun contournement de Bot Protection.
 

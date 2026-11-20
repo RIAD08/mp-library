@@ -266,6 +266,28 @@ describe("site : certificat TLS", () => {
     assert.equal(tls?.status, "CRITICAL");
   });
 
+  test("un certificat expiré est CRITICAL avec conseil de renouvellement", async () => {
+    const output = await collectWebsite({
+      baseUrl: "https://mp-library-riad08.vercel.app",
+      fetchImpl: pathFetch(healthyRoutes()),
+      pdfPaths: [],
+      tlsChecker: async () => ({
+        validTo: null,
+        daysLeft: 0,
+        issuer: null,
+        error: "CERT_HAS_EXPIRED",
+        expired: true,
+      }),
+      retries: 0,
+    });
+
+    const tls = section(output, "perf").checks.find((check) => check.id === "site:tls");
+    assert.equal(tls?.status, "CRITICAL");
+    assert.match(tls?.detail ?? "", /expiré/i);
+    assert.match(tls?.detail ?? "", /renouveler/i);
+    assert.equal(output.facts.tls_expired, true);
+  });
+
   test("une vérification TLS impossible est WARNING", async () => {
     const output = await collectWebsite({
       baseUrl: "https://mp-library-riad08.vercel.app",

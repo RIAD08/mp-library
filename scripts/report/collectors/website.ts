@@ -3,7 +3,7 @@ import { join, relative, sep } from "node:path";
 import { connect } from "node:tls";
 
 import { mapLimit } from "../async.ts";
-import { BROWSER_USER_AGENT, httpRequest, type FetchLike, type HttpResponse } from "../http.ts";
+import { httpRequest, MONITOR_USER_AGENT, type FetchLike, type HttpResponse } from "../http.ts";
 import type { Check, CollectorOutput, Metrics, Section } from "../types.ts";
 
 export type WebsiteOptions = {
@@ -134,9 +134,8 @@ async function probePage(baseUrl: string, page: PageDefinition, options: Website
   const response = await httpRequest(`${baseUrl}${page.path}`, {
     method: "GET",
     headers: {
-      "user-agent": BROWSER_USER_AGENT,
+      "user-agent": MONITOR_USER_AGENT,
       accept: HTML_ACCEPT,
-      "accept-language": "fr-FR,fr;q=0.9,en;q=0.8",
     },
     redirect: "manual",
     timeoutMs: options.timeoutMs ?? 10_000,
@@ -152,6 +151,9 @@ async function probePage(baseUrl: string, page: PageDefinition, options: Website
       "Vérification directe impossible depuis ce runner; la disponibilité reste couverte par UptimeRobot.";
   } else if (status === "OK" && response.ms > SLOW_PAGE_MS) {
     detail += " Temps de réponse élevé.";
+  }
+  if (response.truncated) {
+    detail += " Corps tronqué à la limite de lecture (protection mémoire).";
   }
 
   return {
@@ -175,6 +177,8 @@ type CertificateInfo = {
   daysLeft: number;
   issuer: string | null;
   error: string | null;
+  /** True when the handshake failed because the certificate is expired. */
+  expired?: boolean;
 };
 
 export type { CertificateInfo };
@@ -193,14 +197,13 @@ export function checkCertificate(hostname: string, timeoutMs = 8_000): Promise<C
 
     socket.setTimeout(timeoutMs);
     socket.once("timeout", () => finish({ validTo: null, daysLeft: 0, issuer: null, error: "timeout" }));
-    socket.once("error", (error: Error) =>
-      finish({
-        validTo: null,
-        daysLeft: 0,
-        issuer: null,
-        error: (error as NodeJS.ErrnoException).code ?? "tls_error",
-      }),
-    );
+    socket.once("error", (error: NodeJS.ErrnoException) => {
+      const code = error.code ?? "tls_error";
+      // An expired certificate aborts the handshake before any leaf data is
+      // exposed; it is an outage, not an "unknown" verification state.
+      const expired = code === "CERT_HAS_EXPIRED" || /expired/i.test(error.message ?? "");
+      finish({ validTo: null, daysLeft: 0, issuer: null, error: code, expired });
+    });
     socket.once("secureConnect", () => {
       try {
         const certificate = socket.getPeerCertificate();
@@ -240,7 +243,7 @@ type HealthProbe = { check: Check; http: number };
 async function probeHealth(baseUrl: string, options: WebsiteOptions): Promise<HealthProbe> {
   const response = await httpRequest(`${baseUrl}/api/health`, {
     method: "GET",
-    headers: { "user-agent": BROWSER_USER_AGENT, accept: "application/json" },
+    headers: { "user-agent": MONITOR_USER_AGENT, accept: "application/json" },
     timeoutMs: options.timeoutMs ?? 10_000,
     retries: 0,
     fetchImpl: options.fetchImpl,
@@ -349,7 +352,7 @@ export async function probeApiSafety(baseUrl: string, options: WebsiteOptions): 
   const checks: Check[] = [];
   const get = await httpRequest(`${baseUrl}/api/feedback`, {
     method: "GET",
-    headers: { "user-agent": BROWSER_USER_AGENT, accept: "application/json" },
+    headers: { "user-agent": MONITOR_USER_AGENT, accept: "application/json" },
     redirect: "manual",
     timeoutMs: options.timeoutMs ?? 10_000,
     retries: 0,
@@ -387,7 +390,7 @@ export async function probeApiSafety(baseUrl: string, options: WebsiteOptions): 
 
   const preflight = await httpRequest(`${baseUrl}/api/feedback`, {
     method: "OPTIONS",
-    headers: { "user-agent": BROWSER_USER_AGENT, origin: "https://example.invalid" },
+    headers: { "user-agent": MONITOR_USER_AGENT, origin: "https://example.invalid" },
     redirect: "manual",
     timeoutMs: options.timeoutMs ?? 10_000,
     retries: 0,
@@ -478,6 +481,17 @@ function buildTlsCheck(tls: CertificateInfo | null): Check {
       detail: "Cible non HTTPS : aucun certificat à vérifier.",
     };
   }
+  if (tls.expired) {
+    return {
+      id: "site:tls",
+      label: "Certificat TLS",
+      status: "CRITICAL",
+      evidence: "verified",
+      detail:
+        "Certificat TLS expiré : la négociation HTTPS échoue. Renouveler le certificat immédiatement.",
+      metrics: { jours_restants: 0 },
+    };
+  }
   if (tls.error) {
     return {
       id: "site:tls",
@@ -532,7 +546,7 @@ export async function collectWebsite(options: WebsiteOptions): Promise<Collector
 
   const notFound = await httpRequest(`${baseUrl}/__mp-library-monitor-404__`, {
     method: "GET",
-    headers: { "user-agent": BROWSER_USER_AGENT, accept: HTML_ACCEPT },
+    headers: { "user-agent": MONITOR_USER_AGENT, accept: HTML_ACCEPT },
     redirect: "manual",
     timeoutMs: options.timeoutMs ?? 10_000,
     retries: 0,
@@ -565,7 +579,7 @@ export async function collectWebsite(options: WebsiteOptions): Promise<Collector
   // Sitemap is fetched once and also used to discover PDF URLs.
   const sitemapResponse = await httpRequest(`${baseUrl}/sitemap.xml`, {
     method: "GET",
-    headers: { "user-agent": BROWSER_USER_AGENT, accept: "application/xml,text/xml;q=0.9,*/*;q=0.8" },
+    headers: { "user-agent": MONITOR_USER_AGENT, accept: "application/xml,text/xml;q=0.9,*/*;q=0.8" },
     timeoutMs: options.timeoutMs ?? 10_000,
     retries: 0,
     fetchImpl: options.fetchImpl,
@@ -583,9 +597,11 @@ export async function collectWebsite(options: WebsiteOptions): Promise<Collector
       ? {
           id: "seo:sitemap",
           label: "Sitemap",
-          status: sitemapUrls.length >= 2 ? "OK" : "WARNING",
+          status: sitemapResponse.truncated || sitemapUrls.length < 2 ? "WARNING" : "OK",
           evidence: "verified",
-          detail: `${sitemapUrls.length} URL(s) déclarée(s) dans le sitemap.`,
+          detail: sitemapResponse.truncated
+            ? `Sitemap tronqué à ${sitemapUrls.length} URL(s) lues : contenu non vérifié intégralement.`
+            : `${sitemapUrls.length} URL(s) déclarée(s) dans le sitemap.`,
           metrics: { urls: sitemapUrls.length },
         }
       : {
@@ -615,7 +631,7 @@ export async function collectWebsite(options: WebsiteOptions): Promise<Collector
     const results = await mapLimit(sampledPdfs, 2, async (path) => {
       let response = await httpRequest(`${baseUrl}${path}`, {
         method: "HEAD",
-        headers: { "user-agent": BROWSER_USER_AGENT, accept: "application/pdf" },
+        headers: { "user-agent": MONITOR_USER_AGENT, accept: "application/pdf" },
         timeoutMs: options.timeoutMs ?? 10_000,
         retries: 0,
         fetchImpl: options.fetchImpl,
@@ -623,7 +639,7 @@ export async function collectWebsite(options: WebsiteOptions): Promise<Collector
       if (response.status === 405 || response.status === 501) {
         response = await httpRequest(`${baseUrl}${path}`, {
           method: "GET",
-          headers: { "user-agent": BROWSER_USER_AGENT, accept: "application/pdf", range: "bytes=0-0" },
+          headers: { "user-agent": MONITOR_USER_AGENT, accept: "application/pdf", range: "bytes=0-0" },
           timeoutMs: options.timeoutMs ?? 10_000,
           retries: 0,
           fetchImpl: options.fetchImpl,
@@ -662,7 +678,7 @@ export async function collectWebsite(options: WebsiteOptions): Promise<Collector
 
   const robots = await httpRequest(`${baseUrl}/robots.txt`, {
     method: "GET",
-    headers: { "user-agent": BROWSER_USER_AGENT, accept: "text/plain" },
+    headers: { "user-agent": MONITOR_USER_AGENT, accept: "text/plain" },
     timeoutMs: options.timeoutMs ?? 10_000,
     retries: 0,
     fetchImpl: options.fetchImpl,
@@ -749,6 +765,7 @@ export async function collectWebsite(options: WebsiteOptions): Promise<Collector
     pdf_ok: pdfChecks.filter((check) => check.status === "OK").length,
     ttfb_median_ms: medianMs,
     tls_days_left: tls?.daysLeft ?? -1,
+    tls_expired: tls?.expired === true,
   };
 
   return { sections: [siteSection, pdfSection, perfSection], facts };

@@ -2,25 +2,27 @@
 
 Ce fichier reproduit **tel quel** le rapport produit par :
 
-```bash
+`ash
 node scripts/report/index.ts --dry-run
-```
+`
 
-le **19 novembre 2026 à 10:00 Africa/Casablanca**, sur un poste **sans aucun secret de monitoring** et avec Bot Protection actif.
+le **20 novembre 2026 à 10:03 Africa/Casablanca**, sur un poste **sans aucun secret de monitoring** et avec Bot Protection actif.
 
-> **Pourquoi le statut est `BLOCKED` et non `OK` :** aucune source authentifiée n'était disponible (GitHub, Vercel, UptimeRobot, Neon) et Bot Protection a challengé toutes les sondes HTTP directes (`429`). Le rapport refuse de présenter une source non vérifiée comme saine : c'est le comportement attendu. Une fois les secrets configurés et le récepteur Apps Script déployé, les sections correspondantes passent en `OK`, `WARNING` ou `CRITICAL` selon les mesures réelles.
->
-> Les artefacts `.report/*.md`, `*.html` et `*.json` sont générés localement et par GitHub Actions, puis **ignorés par Git**.
+> **Pourquoi le statut est BLOCKED et non OK :** aucune source authentifiée n'était disponible (GitHub, Vercel, UptimeRobot, Neon) et Bot Protection a challengé toutes les sondes HTTP directes ("9). Le rapport refuse de présenter une source non vérifiée comme saine : c'est le comportement attendu.
+
+> **Périmètre réellement validé :** chemins non authentifiés, tests locaux et dry-runs. Les collecteurs authentifiés externes **ne sont pas validés de bout en bout** : aucun secret réel n'a été créé et aucun appel authentifié n'a été exécuté. Une fois les secrets configurés et le récepteur Apps Script déployé, les sections correspondantes passeront en OK, WARNING ou CRITICAL selon les mesures réelles.
+
+> Les artefacts .report/*.md, *.html et *.json sont générés localement et par GitHub Actions, puis **ignorés par Git**.
 
 ---
 
-# MP Library — Rapport quotidien — 2026-11-19
+# MP Library — Rapport quotidien — 2026-11-20
 
 **Statut global : BLOCKED**
 
-- Date locale : 2026-11-19 10:00 (Africa/Casablanca)
-- Généré le : 2026-11-19T10:00:33.954Z
-- Durée de la collecte : 1,3 s
+- Date locale : 2026-11-20 10:03 (Africa/Casablanca)
+- Généré le : 2026-11-20T10:03:05.237Z
+- Durée de la collecte : 1,7 s
 - Cible : https://mp-library-riad08.vercel.app
 - Mode : quotidien
 
@@ -37,10 +39,10 @@ Statut global : **BLOCKED** (BLOQUÉ).
 
 ## 2. Disponibilité du site
 
-- **[BLOCKED]** Accueil — Bot Protection (Vercel) a renvoyé un challenge (HTTP 429). Vérification directe impossible depuis ce runner; la disponibilité reste couverte par UptimeRobot. (http=429, ms=248, octets=21127) _(indisponible)_
-- **[BLOCKED]** Exercices — Bot Protection (Vercel) a renvoyé un challenge (HTTP 429). Vérification directe impossible depuis ce runner; la disponibilité reste couverte par UptimeRobot. (http=429, ms=187, octets=21127) _(indisponible)_
-- **[BLOCKED]** Maths — Bot Protection (Vercel) a renvoyé un challenge (HTTP 429). Vérification directe impossible depuis ce runner; la disponibilité reste couverte par UptimeRobot. (http=429, ms=292, octets=21127) _(indisponible)_
-- **[BLOCKED]** Formulaire de feedback — Bot Protection (Vercel) a renvoyé un challenge (HTTP 429). Vérification directe impossible depuis ce runner; la disponibilité reste couverte par UptimeRobot. (http=429, ms=56, octets=21127) _(indisponible)_
+- **[BLOCKED]** Accueil — Bot Protection (Vercel) a renvoyé un challenge (HTTP 429). Vérification directe impossible depuis ce runner; la disponibilité reste couverte par UptimeRobot. (http=429, ms=612, octets=21127) _(indisponible)_
+- **[BLOCKED]** Exercices — Bot Protection (Vercel) a renvoyé un challenge (HTTP 429). Vérification directe impossible depuis ce runner; la disponibilité reste couverte par UptimeRobot. (http=429, ms=420, octets=21127) _(indisponible)_
+- **[BLOCKED]** Maths — Bot Protection (Vercel) a renvoyé un challenge (HTTP 429). Vérification directe impossible depuis ce runner; la disponibilité reste couverte par UptimeRobot. (http=429, ms=376, octets=21127) _(indisponible)_
+- **[BLOCKED]** Formulaire de feedback — Bot Protection (Vercel) a renvoyé un challenge (HTTP 429). Vérification directe impossible depuis ce runner; la disponibilité reste couverte par UptimeRobot. (http=429, ms=78, octets=21127) _(indisponible)_
 - **[BLOCKED]** En-têtes de sécurité — En-têtes non vérifiés (challenge Bot Protection sur la page d'accueil). _(indisponible)_
 - **[BLOCKED]** Page inexistante — Challenge Bot Protection sur la sonde 404. _(indisponible)_
 - **[BLOCKED]** Endpoint /api/health — Challenge Bot Protection (HTTP 429) sur /api/health. _(indisponible)_
@@ -79,10 +81,10 @@ Statut global : **BLOCKED** (BLOQUÉ).
 
 ## 9. Performance et SEO
 
-- **[OK]** Temps de réponse médian — 218 ms de médiane sur 4 page(s) mesurée(s). (median_ms=218) _(vérifié)_
+- **[OK]** Temps de réponse médian — 398 ms de médiane sur 4 page(s) mesurée(s). (median_ms=398) _(vérifié)_
 - **[OK]** Cache CDN — 0/4 page(s) servie(s) depuis le cache CDN (x-vercel-cache). (hits=0) _(vérifié)_
 - **[BLOCKED]** robots.txt — robots.txt inaccessible (challenge Bot Protection). _(indisponible)_
-- **[OK]** Certificat TLS — Certificat valide 71 jour(s) (émetteur : Google Trust Services). (jours_restants=71) _(vérifié)_
+- **[OK]** Certificat TLS — Certificat valide 70 jour(s) (émetteur : Google Trust Services). (jours_restants=70) _(vérifié)_
 
 ## 10. Incidents détectés
 
@@ -96,15 +98,15 @@ Statut global : **BLOCKED** (BLOQUÉ).
 
 ## 12. Actions nécessitant une intervention humaine
 
-- Fournir un jeton GitHub en lecture (GITHUB_TOKEN avec contents/pull-requests/issues/security-events: read) pour vérifier Dependabot, les PR et la protection de branche.
+- Fournir un jeton GitHub en lecture (GITHUB_TOKEN avec actions/contents/pull-requests/issues/security-events: read) pour vérifier la CI, Dependabot, les PR et les issues. La protection de branche exige en plus REPORT_ADMIN_TOKEN (jeton fine-grained « Administration: read »), impossible à accorder à GITHUB_TOKEN.
 - Ajouter un jeton Vercel Viewer (VERCEL_TOKEN) pour vérifier le déploiement, les domaines et le Firewall.
 - Ajouter une clé API UptimeRobot en lecture seule (UPTIMEROBOT_API_KEY).
 - Créer un rôle PostgreSQL dédié en lecture seule sur Neon et fournir son URL dans NEON_READONLY_DATABASE_URL (ne jamais utiliser le rôle propriétaire).
-- Bot Protection challenge les requêtes automatisées : prévoir un contournement de supervision (règle Firewall dédiée ou vérification via UptimeRobot) plutôt que de désactiver la protection.
+- Bot Protection challenge les requêtes automatisées : décider d'une règle Firewall dédiée (allow-rule) ou s'appuyer sur UptimeRobot, sans désactiver ni affaiblir la protection. Les challenges restent rapportés BLOCKED, jamais contournés.
 
 ## 13. Trois prochaines priorités
 
-1. Fournir un jeton GitHub en lecture (GITHUB_TOKEN avec contents/pull-requests/issues/security-events: read) pour vérifier Dependabot, les PR et la protection de branche.
+1. Fournir un jeton GitHub en lecture (GITHUB_TOKEN avec actions/contents/pull-requests/issues/security-events: read) pour vérifier la CI, Dependabot, les PR et les issues. La protection de branche exige en plus REPORT_ADMIN_TOKEN (jeton fine-grained « Administration: read »), impossible à accorder à GITHUB_TOKEN.
 2. Ajouter un jeton Vercel Viewer (VERCEL_TOKEN) pour vérifier le déploiement, les domaines et le Firewall.
 3. Ajouter une clé API UptimeRobot en lecture seule (UPTIMEROBOT_API_KEY).
 
@@ -120,4 +122,4 @@ Statut global : **BLOCKED** (BLOQUÉ).
 
 ---
 
-_Rapport généré automatiquement le 2026-11-19T10:00:33.954Z (10:00 Africa/Casablanca), durée 1,3 s. Aucune donnée personnelle n'est incluse._
+_Rapport généré automatiquement le 2026-11-20T10:03:05.237Z (10:03 Africa/Casablanca), durée 1,7 s. Aucune donnée personnelle n'est incluse._

@@ -18,7 +18,13 @@ const UNIT_SEPARATOR = "\u0001";
 const MIN_SECRET_LENGTH = 32;
 const MAX_PAST_SKEW_MS = 5 * 60 * 1000;
 const MAX_FUTURE_SKEW_MS = 60 * 1000;
-const MAX_BODY_BYTES = 300_000;
+/**
+ * Payload caps shared with the Apps Script receiver (`Code.gs`). Both sides
+ * count UTF-16 code units (JavaScript `.length`), so the client and receiver
+ * agree byte-for-byte on what is accepted.
+ */
+export const MAX_HTML_CHARS = 280_000;
+export const MAX_TEXT_CHARS = 60_000;
 
 export type SignedFields = {
   mode: ReportMode;
@@ -139,7 +145,7 @@ export function verifyEnvelope(
   if (typeof signature !== "string" || !/^[a-f0-9]{64}$/i.test(signature)) {
     return { ok: false, reason: "malformed" };
   }
-  if (Buffer.byteLength(fields.html, "utf8") > MAX_BODY_BYTES) {
+  if (fields.html.length > MAX_HTML_CHARS || fields.text.length > MAX_TEXT_CHARS) {
     return { ok: false, reason: "too_large" };
   }
 

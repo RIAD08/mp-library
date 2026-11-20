@@ -21,6 +21,58 @@ describe("HTTP : challenge Vercel", () => {
   });
 });
 
+describe("HTTP : lecture bornée du corps", () => {
+  test("tronque un corps streamé au-delà de la limite", async () => {
+    const result = await httpRequest("https://example.invalid/", {
+      fetchImpl: async () => textResponse("x".repeat(5_000)),
+      retries: 0,
+      maxBytes: 128,
+    });
+
+    assert.equal(result.status, 200);
+    assert.equal(result.truncated, true);
+    assert.equal(result.body.length, 128);
+  });
+
+  test("n'aspire pas un corps annoncé plus grand que la limite", async () => {
+    const result = await httpRequest("https://example.invalid/", {
+      fetchImpl: async () =>
+        new Response("ignore", {
+          status: 200,
+          headers: { "content-length": "999999" },
+        }),
+      retries: 0,
+      maxBytes: 256,
+    });
+
+    assert.equal(result.truncated, true);
+    assert.equal(result.body, "");
+  });
+
+  test("un corps sous la limite n'est pas marqué tronqué", async () => {
+    const result = await httpRequest("https://example.invalid/", {
+      fetchImpl: async () => textResponse("petit"),
+      retries: 0,
+      maxBytes: 256,
+    });
+
+    assert.equal(result.truncated, false);
+    assert.equal(result.body, "petit");
+  });
+
+  test("un corps multi-octets tronqué reste décodable", async () => {
+    const result = await httpRequest("https://example.invalid/", {
+      fetchImpl: async () => textResponse("é".repeat(200)),
+      retries: 0,
+      maxBytes: 10,
+    });
+
+    assert.equal(result.truncated, true);
+    assert.ok(result.body.length > 0);
+    assert.ok(!result.body.includes("\uFFFD") || result.body.endsWith("\uFFFD"));
+  });
+});
+
 describe("HTTP : retry et timeout", () => {
   test("réessaie un 500 puis réussit", async () => {
     let calls = 0;

@@ -10,6 +10,11 @@ const REDACTIONS: Array<[RegExp, string]> = [
   [/postgres(?:ql)?:\/\/[^\s"'<>]+/gi, "[redacted-database-url]"],
   [/https?:\/\/[^\s"'<>]*:[^\s"'<>]*@[^\s"'<>]+/gi, "[redacted-url-with-credentials]"],
   [/\b(api[_-]?key|token|secret|password|authorization|signature|cookie|key)=([^&\s"']+)/gi, "$1=[redacted]"],
+  // GitHub token formats: ghp_/gho_/ghu_/ghs_/ghr_ (PAT, OAuth, server, refresh)
+  // and fine-grained github_pat_. They are not JWTs nor hex, so they need their
+  // own pattern to honour the "no secret reaches stdout" contract.
+  [/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/g, "[redacted-github-token]"],
+  [/\bBearer\s+[A-Za-z0-9._~+/=-]{16,}/gi, "Bearer [redacted]"],
   [/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, "[redacted-jwt]"],
   [/\b[a-f0-9]{64}\b/gi, "[redacted-64hex]"],
   [/\b[a-f0-9]{40}\b/gi, "[redacted-40hex]"],

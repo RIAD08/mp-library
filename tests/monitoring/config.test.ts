@@ -20,7 +20,7 @@ describe("configuration : valeurs par défaut", () => {
     assert.equal(config.mode, "daily");
     assert.equal(config.dryRun, false);
     assert.equal(config.local.date, "2026-11-19");
-    assert.equal(config.dedupeKey, "2026-11-19");
+    assert.equal(config.dedupeKey, "daily:2026-11-19");
   });
 
   test("aucun secret n'est requis pour un dry-run", () => {
@@ -86,7 +86,7 @@ describe("configuration : modes", () => {
   test("le mode test produit une clé d'idempotence distincte", () => {
     const config = loadConfig(["--test"], { GITHUB_RUN_ID: "42" }, NOW);
     assert.equal(config.mode, "test");
-    assert.equal(config.dedupeKey, "2026-11-19-test-42");
+    assert.equal(config.dedupeKey, "test:2026-11-19:42");
   });
 });
 
@@ -96,6 +96,7 @@ describe("configuration : présence des sources", () => {
       [],
       {
         GITHUB_TOKEN: "ghp_tres_secret_1234567890",
+        REPORT_ADMIN_TOKEN: "github_pat_tres_secret_1234567890",
         VERCEL_TOKEN: "vercel_tres_secret",
         UPTIMEROBOT_API_KEY: "ur_tres_secret",
         NEON_READONLY_DATABASE_URL: "postgres://user:motdepasse@host/db",
@@ -110,6 +111,7 @@ describe("configuration : présence des sources", () => {
     const serialized = JSON.stringify(presence);
     for (const secret of [
       "ghp_tres_secret_1234567890",
+      "github_pat_tres_secret_1234567890",
       "vercel_tres_secret",
       "ur_tres_secret",
       "motdepasse",
@@ -122,6 +124,7 @@ describe("configuration : présence des sources", () => {
 
     assert.deepEqual(presence, {
       github: true,
+      github_admin: true,
       vercel: true,
       uptimerobot: true,
       neon_sql: true,
@@ -135,6 +138,7 @@ describe("configuration : présence des sources", () => {
     const presence = sourcePresence(loadConfig([], {}, NOW));
     assert.deepEqual(presence, {
       github: false,
+      github_admin: false,
       vercel: false,
       uptimerobot: false,
       neon_sql: false,

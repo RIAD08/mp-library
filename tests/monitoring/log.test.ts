@@ -4,6 +4,24 @@ import { describe, test } from "node:test";
 import { redact } from "../../scripts/report/log.ts";
 
 describe("journaux : rédaction des secrets", () => {
+  test("masque les jetons GitHub (ghp_, ghs_, github_pat_)", () => {
+    for (const token of [
+      `ghp_${"a".repeat(36)}`,
+      `ghs_${"B".repeat(36)}`,
+      `github_pat_${"c".repeat(40)}`,
+    ]) {
+      const output = redact(`en-tête ${token} suite`);
+      assert.ok(!output.includes(token), token);
+      assert.ok(output.includes("[redacted-github-token]"), token);
+    }
+  });
+
+  test("masque un jeton Bearer", () => {
+    const output = redact("authorization: Bearer abcdef0123456789abcdef0123456789");
+    assert.ok(!output.includes("abcdef0123456789abcdef0123456789"));
+    assert.ok(output.includes("Bearer [redacted]"));
+  });
+
   test("masque une URL de base de données", () => {
     const output = redact("connexion postgres://lecteur:motdepasse@db.example/mp-library");
     assert.ok(!output.includes("motdepasse"));

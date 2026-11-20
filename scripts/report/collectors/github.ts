@@ -6,6 +6,14 @@ import type { Check, CheckStatus, CollectorOutput, Metrics, Section } from "../t
 export type GithubOptions = {
   repo: string;
   token: string | null;
+  /**
+   * Optional fine-grained token with "Administration: read". `GITHUB_TOKEN`
+   * cannot be granted that permission, so branch protection and rulesets are
+   * UNKNOWN/BLOCKED without it — never silently "absent".
+   */
+  adminToken?: string | null;
+  /** Workflow file monitored as "the CI". */
+  ciWorkflow?: string;
   fetchImpl?: FetchLike;
   lockfilePath?: string;
   timeoutMs?: number;
@@ -151,6 +159,25 @@ type ApiResponse = {
   ms: number;
 };
 
+/**
+ * CI verdict from a workflow run state. Only an explicit `completed/success`
+ * is healthy: queued/in-progress runs, `startup_failure`, `neutral`, `skipped`
+ * and unknown values must never become OK.
+ */
+const CI_SUCCESS = new Set(["success"]);
+const CI_CRITICAL = new Set(["failure", "timed_out", "startup_failure"]);
+const CI_WARNING = new Set(["cancelled", "action_required", "neutral", "skipped", "stale"]);
+
+export function ciVerdict(status: string | null, conclusion: string | null): CheckStatus {
+  const runStatus = typeof status === "string" ? status : "";
+  const result = typeof conclusion === "string" ? conclusion : "";
+  if (runStatus !== "completed") return "UNKNOWN";
+  if (CI_SUCCESS.has(result)) return "OK";
+  if (CI_CRITICAL.has(result)) return "CRITICAL";
+  if (CI_WARNING.has(result)) return "WARNING";
+  return "UNKNOWN";
+}
+
 async function githubApi(
   repo: string,
   token: string,
@@ -258,16 +285,26 @@ export async function collectGithub(options: GithubOptions): Promise<CollectorOu
   const defaultBranch = typeof repository.default_branch === "string" ? repository.default_branch : "main";
   const visibility = typeof repository.visibility === "string" ? repository.visibility : "inconnue";
   const privateRepo = repository.private === true;
+  const ciWorkflow = options.ciWorkflow ?? "ci.yml";
+  // Branch protection and rulesets need "Administration: read", which cannot be
+  // granted to GITHUB_TOKEN; an explicit admin token is optional.
+  const protectionToken = options.adminToken ?? options.token;
 
-  const [commitResponse, pullsResponse, issuesResponse, dependabotResponse, secretResponse, branchResponse, runsResponse] =
+  const [commitResponse, pullsResponse, issuesResponse, dependabotResponse, secretResponse, branchResponse, rulesetsResponse, runsResponse] =
     await Promise.all([
       githubApi(options.repo, options.token, `/repos/${options.repo}/commits?sha=${encodeURIComponent(defaultBranch)}&per_page=1`, options),
       githubApi(options.repo, options.token, `/repos/${options.repo}/pulls?state=open&per_page=100&sort=created&direction=asc`, options),
       githubApi(options.repo, options.token, `/repos/${options.repo}/issues?state=open&per_page=100&sort=created&direction=asc`, options),
       githubApi(options.repo, options.token, `/repos/${options.repo}/dependabot/alerts?state=open&per_page=100`, options),
       githubApi(options.repo, options.token, `/repos/${options.repo}/secret-scanning/alerts?state=open&per_page=100`, options),
-      githubApi(options.repo, options.token, `/repos/${options.repo}/branches/${encodeURIComponent(defaultBranch)}/protection`, options),
-      githubApi(options.repo, options.token, `/repos/${options.repo}/actions/runs?branch=${encodeURIComponent(defaultBranch)}&per_page=1`, options),
+      githubApi(options.repo, protectionToken, `/repos/${options.repo}/branches/${encodeURIComponent(defaultBranch)}/protection`, options),
+      githubApi(options.repo, protectionToken, `/repos/${options.repo}/rulesets?per_page=100`, options),
+      githubApi(
+        options.repo,
+        options.token,
+        `/repos/${options.repo}/actions/workflows/${encodeURIComponent(ciWorkflow)}/runs?branch=${encodeURIComponent(defaultBranch)}&per_page=1`,
+        options,
+      ),
     ]);
 
   const checks: Check[] = [];
@@ -453,14 +490,56 @@ export async function collectGithub(options: GithubOptions): Promise<CollectorOu
         : `Revues obligatoires : ${reviewCount}, checks requis : ${requiredContexts}, application aux admins : ${enforceAdmins ? "oui" : "non"}.`,
       metrics: { reviews: reviewCount, required_checks: requiredContexts },
     });
-  } else if (branchResponse.status === 404) {
+  } else if (branchResponse.status === 403) {
     checks.push({
       id: "gh:branch-protection",
       label: `Protection de ${defaultBranch}`,
-      status: "WARNING",
-      evidence: "verified",
-      detail: `Aucune protection de branche sur ${defaultBranch}.`,
+      status: "BLOCKED",
+      evidence: "unavailable",
+      detail:
+        "Protection de branche non lisible : permission « Administration (read) » refusée. " +
+        "GITHUB_TOKEN ne peut pas recevoir cette permission ; fournir REPORT_ADMIN_TOKEN " +
+        "(jeton fine-grained avec Administration: read) pour l'activer. Absence non affirmée.",
     });
+  } else if (branchResponse.status === 404) {
+    // 404 means "no classic protection" only if the token can read admin data.
+    // A ruleset-only repository also answers 404, so cross-check before
+    // claiming that the default branch is unprotected.
+    const rulesets =
+      rulesetsResponse.status === 200
+        ? (arrayOf(rulesetsResponse.data) ?? []).filter((ruleset) => ruleset.enforcement === "active")
+        : null;
+
+    if (rulesets && rulesets.length > 0) {
+      const names = rulesets
+        .slice(0, 3)
+        .map((ruleset) => (typeof ruleset.name === "string" ? ruleset.name : "ruleset"))
+        .join(", ");
+      checks.push({
+        id: "gh:branch-protection",
+        label: `Protection de ${defaultBranch}`,
+        status: "OK",
+        evidence: "verified",
+        detail: `Pas de protection classique, mais ${rulesets.length} ruleset(s) actif(s) protègent la branche (${names}).`,
+        metrics: { rulesets: rulesets.length },
+      });
+    } else if (rulesets && rulesets.length === 0) {
+      checks.push({
+        id: "gh:branch-protection",
+        label: `Protection de ${defaultBranch}`,
+        status: "WARNING",
+        evidence: "verified",
+        detail: `Aucune protection de branche ni ruleset actif sur ${defaultBranch}.`,
+      });
+    } else {
+      checks.push({
+        id: "gh:branch-protection",
+        label: `Protection de ${defaultBranch}`,
+        status: "UNKNOWN",
+        evidence: "unavailable",
+        detail: `Pas de protection classique ; rulesets non vérifiables (${apiFailure(rulesetsResponse)}). Absence de protection non affirmée.`,
+      });
+    }
   } else {
     checks.push({
       id: "gh:branch-protection",
@@ -480,13 +559,22 @@ export async function collectGithub(options: GithubOptions): Promise<CollectorOu
       : null;
   const latestRun = runs && runs.length > 0 && isRecord(runs[0]) ? runs[0] : null;
 
-  if (runsResponse.status !== 200) {
+  if (runsResponse.status === 404) {
     checks.push({
       id: "gh:ci",
       label: "CI GitHub Actions",
       status: "WARNING",
       evidence: "unavailable",
-      detail: `Statut CI non lisible : ${apiFailure(runsResponse)}.`,
+      detail: `Workflow ${ciWorkflow} introuvable ou non lisible (HTTP 404) sur ${defaultBranch} : aucun contrôle CI ne peut être confirmé.`,
+      metrics: { runs: 0 },
+    });
+  } else if (runsResponse.status !== 200) {
+    checks.push({
+      id: "gh:ci",
+      label: "CI GitHub Actions",
+      status: "WARNING",
+      evidence: "unavailable",
+      detail: `Statut CI (${ciWorkflow}) non lisible : ${apiFailure(runsResponse)}.`,
     });
   } else if (!latestRun || totalRuns === 0) {
     checks.push({
@@ -494,27 +582,24 @@ export async function collectGithub(options: GithubOptions): Promise<CollectorOu
       label: "CI GitHub Actions",
       status: "WARNING",
       evidence: "verified",
-      detail: "Aucun workflow GitHub Actions exécuté sur la branche par défaut.",
+      detail: `Aucun run du workflow ${ciWorkflow} sur ${defaultBranch}.`,
       metrics: { runs: 0 },
     });
   } else {
-    const conclusion = typeof latestRun.conclusion === "string" ? latestRun.conclusion : "inconnu";
-    const runName = typeof latestRun.name === "string" ? latestRun.name : "workflow";
+    const runStatus = typeof latestRun.status === "string" ? latestRun.status : null;
+    const conclusion = typeof latestRun.conclusion === "string" ? latestRun.conclusion : null;
+    const runName = typeof latestRun.name === "string" ? latestRun.name : ciWorkflow;
     const runDate = typeof latestRun.created_at === "string" ? latestRun.created_at.slice(0, 16).replace("T", " ") : "";
-    const status: CheckStatus =
-      conclusion === "success"
-        ? "OK"
-        : conclusion === "failure" || conclusion === "timed_out"
-          ? "CRITICAL"
-          : conclusion === "cancelled" || conclusion === "action_required" || conclusion === "stale"
-            ? "WARNING"
-            : "OK";
+    const status = ciVerdict(runStatus, conclusion);
     checks.push({
       id: "gh:ci",
       label: "CI GitHub Actions",
       status,
-      evidence: "verified",
-      detail: `Dernier run « ${runName} » : ${conclusion}${runDate ? ` (${runDate} UTC)` : ""}.`,
+      evidence: status === "UNKNOWN" ? "unavailable" : "verified",
+      detail:
+        status === "UNKNOWN"
+          ? `Workflow ${ciWorkflow} — run « ${runName} » non terminé ou conclusion inconnue (${runStatus ?? "statut inconnu"}/${conclusion ?? "conclusion inconnue"})${runDate ? `, créé le ${runDate} UTC` : ""}. CI non vérifiée.`
+          : `Workflow ${ciWorkflow} — run « ${runName} » : ${runStatus}/${conclusion}${runDate ? ` (${runDate} UTC)` : ""}.`,
       metrics: { runs: totalRuns ?? 0 },
     });
   }

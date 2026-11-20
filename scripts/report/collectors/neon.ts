@@ -21,6 +21,11 @@ export type NeonOptions = {
  * test can assert that no statement mutates the database.
  */
 export const READ_ONLY_QUERIES = {
+  role:
+    "SELECT current_user AS role_name, " +
+    "(SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AS is_superuser, " +
+    "(SELECT rolcreatedb OR rolcreaterole FROM pg_roles WHERE rolname = current_user) AS can_create_roles, " +
+    "(SELECT tableowner FROM pg_tables WHERE schemaname = 'public' AND tablename = 'feedback') AS feedback_owner",
   selectOne: "SELECT 1 AS ok",
   tables:
     "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name",
@@ -67,6 +72,13 @@ function asNumber(value: unknown): number | null {
   return null;
 }
 
+function asBoolean(value: unknown): boolean | null {
+  if (typeof value === "boolean") return value;
+  if (value === 1 || value === "1" || value === "t" || value === "true") return true;
+  if (value === 0 || value === "0" || value === "f" || value === "false") return false;
+  return null;
+}
+
 type QueryOutcome = {
   rows: Record<string, unknown>[];
   ms: number;
@@ -106,6 +118,131 @@ export function classifyDatabaseError(error: unknown): { status: CheckStatus; ca
     return { status: "CRITICAL", category: "network" };
   }
   return { status: "CRITICAL", category: "query_failed" };
+}
+
+type RoleEvaluation = {
+  check: Check;
+  /** Identity established and safe enough to run the read-only queries. */
+  verified: boolean;
+  /** Fail closed: no further SQL is sent when false. */
+  proceed: boolean;
+};
+
+/**
+ * Verify that the configured credential is a dedicated monitoring role: not a
+ * superuser and not the owner of the application tables. This is the runtime
+ * counterpart of the static "SELECT only" guard — neither proves the *role*
+ * privileges, only the statements.
+ */
+export function evaluateMonitoringRole(outcome: QueryOutcome): RoleEvaluation {
+  if (outcome.error) {
+    const classified = classifyDatabaseError(outcome.error);
+    return {
+      verified: false,
+      proceed: false,
+      check: {
+        id: "neon:role",
+        label: "Rôle de surveillance (lecture seule)",
+        status: classified.status,
+        evidence: "unavailable",
+        detail:
+          classified.status === "BLOCKED"
+            ? "Rôle de surveillance non vérifiable : identifiant refusé ou rôle absent (détail non exposé). Aucune requête supplémentaire n'est exécutée."
+            : "Rôle de surveillance non vérifiable : la base n'a pas répondu à la requête d'identité. Aucune requête supplémentaire n'est exécutée.",
+        metrics: { category: classified.category },
+      },
+    };
+  }
+
+  const row = outcome.rows[0] ?? {};
+  const roleName = typeof row.role_name === "string" && row.role_name !== "" ? row.role_name : null;
+  const superuser = asBoolean(row.is_superuser);
+  const canCreate = asBoolean(row.can_create_roles);
+  const feedbackOwner = typeof row.feedback_owner === "string" ? row.feedback_owner : null;
+
+  if (!roleName) {
+    return {
+      verified: false,
+      proceed: false,
+      check: {
+        id: "neon:role",
+        label: "Rôle de surveillance (lecture seule)",
+        status: "BLOCKED",
+        evidence: "unavailable",
+        detail: "Identité du rôle illisible : aucune requête supplémentaire n'est exécutée.",
+      },
+    };
+  }
+
+  if (superuser === true) {
+    return {
+      verified: false,
+      proceed: false,
+      check: {
+        id: "neon:role",
+        label: "Rôle de surveillance (lecture seule)",
+        status: "BLOCKED",
+        evidence: "verified",
+        detail:
+          "Le rôle configuré est superutilisateur. Utiliser un rôle dédié en lecture seule ; aucune requête supplémentaire n'est exécutée.",
+      },
+    };
+  }
+
+  if (feedbackOwner !== null && feedbackOwner === roleName) {
+    return {
+      verified: false,
+      proceed: false,
+      check: {
+        id: "neon:role",
+        label: "Rôle de surveillance (lecture seule)",
+        status: "BLOCKED",
+        evidence: "verified",
+        detail:
+          "Le rôle configuré est propriétaire de la table feedback (équivalent du rôle propriétaire). Requête refusée : aucune requête supplémentaire n'est exécutée.",
+      },
+    };
+  }
+
+  if (canCreate === true) {
+    return {
+      verified: true,
+      proceed: true,
+      check: {
+        id: "neon:role",
+        label: "Rôle de surveillance (lecture seule)",
+        status: "WARNING",
+        evidence: "verified",
+        detail: "Rôle de surveillance non superutilisateur et non propriétaire, mais doté de privilèges CREATEDB/CREATEROLE : à restreindre.",
+      },
+    };
+  }
+
+  if (feedbackOwner === null) {
+    return {
+      verified: true,
+      proceed: true,
+      check: {
+        id: "neon:role",
+        label: "Rôle de surveillance (lecture seule)",
+        status: "WARNING",
+        evidence: "verified",
+        detail: "Rôle de surveillance non superutilisateur, mais propriété de la table feedback non vérifiable (table absente ?).",
+      },
+    };
+  }
+
+  return {
+    verified: true,
+    proceed: true,
+    check: {
+      id: "neon:role",
+      label: "Rôle de surveillance (lecture seule)",
+      status: "OK",
+      evidence: "verified",
+      detail: "Rôle de surveillance vérifié : non superutilisateur, non propriétaire des tables applicatives, sans privilège de création.",
+    },
+  };
 }
 
 type NeonApiResponse = { status: number; data: unknown; error: string | null };
@@ -148,6 +285,7 @@ export async function collectNeon(options: NeonOptions): Promise<CollectorOutput
   const facts: Metrics = {
     neon_sql_configured: options.readonlyUrl !== null,
     neon_sql_ok: false,
+    neon_role_verified: false,
     feedback_total: -1,
     feedback_sent: -1,
     feedback_failed: -1,
@@ -169,9 +307,21 @@ export async function collectNeon(options: NeonOptions): Promise<CollectorOutput
   } else {
     const query = (options.queryFactory ?? defaultQueryFactory)(options.readonlyUrl);
     const timeoutMs = options.timeoutMs ?? 8_000;
-    const selectOne = await runQuery(query, READ_ONLY_QUERIES.selectOne, timeoutMs);
 
-    if (selectOne.error) {
+    // Fail closed: verify the credential is a dedicated monitoring role before
+    // running anything else. A misconfigured URL is BLOCKED, never "healthy".
+    const role = await runQuery(query, READ_ONLY_QUERIES.role, timeoutMs);
+    const roleCheck = evaluateMonitoringRole(role);
+    checks.push(roleCheck.check);
+    facts.neon_role_verified = roleCheck.verified;
+
+    const selectOne = roleCheck.proceed
+      ? await runQuery(query, READ_ONLY_QUERIES.selectOne, timeoutMs)
+      : { rows: [], ms: 0, error: null };
+
+    if (!roleCheck.proceed) {
+      // No further SQL with an unverified credential.
+    } else if (selectOne.error) {
       const classified = classifyDatabaseError(selectOne.error);
       checks.push({
         id: "neon:sql",
@@ -209,7 +359,7 @@ export async function collectNeon(options: NeonOptions): Promise<CollectorOutput
       }
     }
 
-    if (!selectOne.error) {
+    if (roleCheck.proceed && !selectOne.error) {
       const tables = await runQuery(query, READ_ONLY_QUERIES.tables, timeoutMs);
       if (tables.error) {
         checks.push({

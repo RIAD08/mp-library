@@ -63,13 +63,25 @@ export function isScheduledSendHour(hour: number): boolean {
 
 /**
  * Idempotency key sent to the Apps Script receiver.
- * A normal run can send at most one email per local date. Manual test runs get
- * a unique key so they never consume (or block) the daily slot.
+ *
+ * Keys are namespaced by mode so a manual test can never consume (or block)
+ * the daily slot: `daily:<YYYY-MM-DD>` and `test:<YYYY-MM-DD>:<run>`.
  */
+export const DAILY_DEDUPE_PREFIX = "daily:";
+export const TEST_DEDUPE_PREFIX = "test:";
+
+function runSuffix(runId: string): string {
+  return runId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 12) || "manual";
+}
+
 export function dedupeKeyFor(date: string, mode: ReportMode, runId: string): string {
-  if (mode === "daily") return date;
-  const suffix = runId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 12) || "manual";
-  return `${date}-test-${suffix}`;
+  if (mode === "daily") return `${DAILY_DEDUPE_PREFIX}${date}`;
+  return `${TEST_DEDUPE_PREFIX}${date}:${runSuffix(runId)}`;
+}
+
+/** Dedupe key for a failure alert: never collides with a report or a test run. */
+export function alertDedupeKey(date: string, runId: string): string {
+  return `${TEST_DEDUPE_PREFIX}${date}:alert-${runSuffix(runId)}`;
 }
 
 export function formatDuration(durationMs: number): string {
