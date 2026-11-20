@@ -154,7 +154,9 @@ Le code de monitoring ne lit **jamais** `DATABASE_URL` (identifiant propriétair
 
 ## 8. Sécurité
 
-- Permissions GitHub Actions minimales : `contents/issues/pull-requests/security-events: read`.
+- Permissions GitHub Actions minimales : `actions/contents/issues/pull-requests/security-events: read`.
+- Alertes Dependabot : peuvent rester `BLOCKED` avec le `GITHUB_TOKEN` d'Actions ; jamais comptées comme `0` ni présentées comme saines (voir `SETUP_AND_RECOVERY.md` §8).
+- Dead-man : alerte aussi lorsque `REPORT_HMAC_SECRET` est absent ou trop court, sous la clé `deadman:<date>`, sans jamais écrire de marqueur `sent:daily:`.
 - Jetons Vercel/UptimeRobot/Neon en lecture seule ; aucun mot de passe Gmail, aucun OAuth.
 - Enveloppe HMAC-SHA256 : `v1`, horodatage, nonce, digest du contenu.
 - Fenêtre temporelle : 5 minutes dans le passé, 1 minute dans le futur.

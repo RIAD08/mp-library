@@ -404,8 +404,12 @@ export async function collectGithub(options: GithubOptions): Promise<CollectorOu
     unknownHigh: 0,
     bySeverity: {},
   };
-  if (dependabotResponse.status === 200) {
-    const alerts = parseDependabotAlerts(dependabotResponse.data, scopes);
+  // A 200 response with an unexpected body is still unreadable: never turn it
+  // into "0 alert" or OK.
+  const dependabotData =
+    dependabotResponse.status === 200 ? arrayOf(dependabotResponse.data) : null;
+  if (dependabotData !== null) {
+    const alerts = parseDependabotAlerts(dependabotData, scopes);
     dependabotVerdictValue = dependabotVerdict(alerts);
     const highlights = alerts
       .slice(0, 5)
@@ -434,7 +438,7 @@ export async function collectGithub(options: GithubOptions): Promise<CollectorOu
       label: "Alertes Dependabot",
       status: "BLOCKED",
       evidence: "unavailable",
-      detail: `Alertes Dependabot non lisibles : ${apiFailure(dependabotResponse)}. Permission « security-events: read » ou offre GitHub requise.`,
+      detail: `Alertes Dependabot non lisibles : ${apiFailure(dependabotResponse)}. Permission « security-events: read » ou offre GitHub requise. Elles ne sont comptées ni comme 0 ni comme saines.`,
     });
   }
 
@@ -611,9 +615,9 @@ export async function collectGithub(options: GithubOptions): Promise<CollectorOu
     github_commit: headSha,
     github_open_prs: pulls?.length ?? -1,
     github_open_issues: rawIssues ? rawIssues.filter((issue) => !isRecord(issue.pull_request)).length : -1,
-    dependabot_open: dependabotVerdictValue.total,
-    dependabot_production_high: dependabotVerdictValue.productionHigh,
-    dependabot_development_high: dependabotVerdictValue.developmentHigh,
+    dependabot_open: dependabotData !== null ? dependabotVerdictValue.total : null,
+    dependabot_production_high: dependabotData !== null ? dependabotVerdictValue.productionHigh : null,
+    dependabot_development_high: dependabotData !== null ? dependabotVerdictValue.developmentHigh : null,
     ci_present: runs !== null && (totalRuns ?? 0) > 0,
   };
 

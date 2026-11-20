@@ -2,7 +2,7 @@ import { neon } from "@neondatabase/serverless";
 
 import { withTimeout } from "../async.ts";
 import { httpRequest, MONITOR_USER_AGENT, type FetchLike } from "../http.ts";
-import type { Check, CheckStatus, CollectorOutput, Metrics, Section } from "../types.ts";
+import type { Check, CheckStatus, CollectorOutput, EvidenceKind, Metrics, Section } from "../types.ts";
 
 export type SqlQuery = (text: string) => Promise<unknown>;
 
@@ -25,7 +25,14 @@ export const READ_ONLY_QUERIES = {
     "SELECT current_user AS role_name, " +
     "(SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AS is_superuser, " +
     "(SELECT rolcreatedb OR rolcreaterole FROM pg_roles WHERE rolname = current_user) AS can_create_roles, " +
-    "(SELECT tableowner FROM pg_tables WHERE schemaname = 'public' AND tablename = 'feedback') AS feedback_owner",
+    "(SELECT tableowner FROM pg_tables WHERE schemaname = 'public' AND tablename = 'feedback') AS feedback_owner, " +
+    "(SELECT tableowner FROM pg_tables WHERE schemaname = 'public' AND tablename = 'feedback_attempt') AS feedback_attempt_owner, " +
+    "CASE WHEN to_regclass('public.feedback') IS NULL THEN NULL ELSE has_table_privilege(current_user, 'public.feedback', 'INSERT') END AS feedback_can_insert, " +
+    "CASE WHEN to_regclass('public.feedback') IS NULL THEN NULL ELSE has_table_privilege(current_user, 'public.feedback', 'UPDATE') END AS feedback_can_update, " +
+    "CASE WHEN to_regclass('public.feedback') IS NULL THEN NULL ELSE has_table_privilege(current_user, 'public.feedback', 'DELETE') END AS feedback_can_delete, " +
+    "CASE WHEN to_regclass('public.feedback_attempt') IS NULL THEN NULL ELSE has_table_privilege(current_user, 'public.feedback_attempt', 'INSERT') END AS feedback_attempt_can_insert, " +
+    "CASE WHEN to_regclass('public.feedback_attempt') IS NULL THEN NULL ELSE has_table_privilege(current_user, 'public.feedback_attempt', 'UPDATE') END AS feedback_attempt_can_update, " +
+    "CASE WHEN to_regclass('public.feedback_attempt') IS NULL THEN NULL ELSE has_table_privilege(current_user, 'public.feedback_attempt', 'DELETE') END AS feedback_attempt_can_delete",
   selectOne: "SELECT 1 AS ok",
   tables:
     "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name",
@@ -128,11 +135,41 @@ type RoleEvaluation = {
   proceed: boolean;
 };
 
+type TableGuard = {
+  name: string;
+  owner: string | null;
+  writes: { operation: "INSERT" | "UPDATE" | "DELETE"; granted: boolean | null }[];
+};
+
+/**
+ * Read the ownership and write-privilege columns for one application table.
+ * A missing value is kept as `null` so the evaluation can fail closed instead
+ * of silently treating it as "no privilege".
+ */
+function tableGuard(
+  row: Record<string, unknown>,
+  name: string,
+  ownerField: string,
+  fields: { insert: string; update: string; delete: string },
+): TableGuard {
+  const owner = typeof row[ownerField] === "string" ? (row[ownerField] as string) : null;
+  return {
+    name,
+    owner,
+    writes: [
+      { operation: "INSERT", granted: asBoolean(row[fields.insert]) },
+      { operation: "UPDATE", granted: asBoolean(row[fields.update]) },
+      { operation: "DELETE", granted: asBoolean(row[fields.delete]) },
+    ],
+  };
+}
+
 /**
  * Verify that the configured credential is a dedicated monitoring role: not a
- * superuser and not the owner of the application tables. This is the runtime
- * counterpart of the static "SELECT only" guard — neither proves the *role*
- * privileges, only the statements.
+ * superuser, not the owner of the application tables, and without INSERT,
+ * UPDATE or DELETE on them. This is the runtime counterpart of the static
+ * "SELECT only" guard: the guard constrains the statements, this check proves
+ * the effective role permissions at connection time.
  */
 export function evaluateMonitoringRole(outcome: QueryOutcome): RoleEvaluation {
   if (outcome.error) {
@@ -158,53 +195,98 @@ export function evaluateMonitoringRole(outcome: QueryOutcome): RoleEvaluation {
   const roleName = typeof row.role_name === "string" && row.role_name !== "" ? row.role_name : null;
   const superuser = asBoolean(row.is_superuser);
   const canCreate = asBoolean(row.can_create_roles);
-  const feedbackOwner = typeof row.feedback_owner === "string" ? row.feedback_owner : null;
+
+  const blocked = (detail: string, evidence: EvidenceKind = "verified"): RoleEvaluation => ({
+    verified: false,
+    proceed: false,
+    check: {
+      id: "neon:role",
+      label: "Rôle de surveillance (lecture seule)",
+      status: "BLOCKED",
+      evidence,
+      detail,
+    },
+  });
 
   if (!roleName) {
-    return {
-      verified: false,
-      proceed: false,
-      check: {
-        id: "neon:role",
-        label: "Rôle de surveillance (lecture seule)",
-        status: "BLOCKED",
-        evidence: "unavailable",
-        detail: "Identité du rôle illisible : aucune requête supplémentaire n'est exécutée.",
-      },
-    };
+    return blocked("Identité du rôle illisible : aucune requête supplémentaire n'est exécutée.", "unavailable");
   }
 
-  if (superuser === true) {
-    return {
-      verified: false,
-      proceed: false,
-      check: {
-        id: "neon:role",
-        label: "Rôle de surveillance (lecture seule)",
-        status: "BLOCKED",
-        evidence: "verified",
-        detail:
-          "Le rôle configuré est superutilisateur. Utiliser un rôle dédié en lecture seule ; aucune requête supplémentaire n'est exécutée.",
-      },
-    };
+  if (superuser === null) {
+    return blocked(
+      "Impossible de vérifier si le rôle est superutilisateur : aucune requête supplémentaire n'est exécutée.",
+      "unavailable",
+    );
   }
 
-  if (feedbackOwner !== null && feedbackOwner === roleName) {
-    return {
-      verified: false,
-      proceed: false,
-      check: {
-        id: "neon:role",
-        label: "Rôle de surveillance (lecture seule)",
-        status: "BLOCKED",
-        evidence: "verified",
-        detail:
-          "Le rôle configuré est propriétaire de la table feedback (équivalent du rôle propriétaire). Requête refusée : aucune requête supplémentaire n'est exécutée.",
-      },
-    };
+  if (superuser) {
+    return blocked(
+      "Le rôle configuré est superutilisateur. Utiliser un rôle dédié en lecture seule ; aucune requête supplémentaire n'est exécutée.",
+    );
   }
 
-  if (canCreate === true) {
+  const tables = [
+    tableGuard(row, "public.feedback", "feedback_owner", {
+      insert: "feedback_can_insert",
+      update: "feedback_can_update",
+      delete: "feedback_can_delete",
+    }),
+    tableGuard(row, "public.feedback_attempt", "feedback_attempt_owner", {
+      insert: "feedback_attempt_can_insert",
+      update: "feedback_attempt_can_update",
+      delete: "feedback_attempt_can_delete",
+    }),
+  ];
+
+  const unreadableOwner = tables.find((table) => table.owner === null);
+  if (unreadableOwner) {
+    return blocked(
+      `Propriété de ${unreadableOwner.name} non vérifiable (table absente ou métadonnée illisible) : aucune requête supplémentaire n'est exécutée.`,
+      "unavailable",
+    );
+  }
+
+  const owned = tables.find((table) => table.owner === roleName);
+  if (owned) {
+    return blocked(
+      `Le rôle configuré est propriétaire de la table ${owned.name} : un propriétaire peut modifier le schéma et les données. Aucune requête supplémentaire n'est exécutée.`,
+    );
+  }
+
+  const granted = tables.flatMap((table) =>
+    table.writes
+      .filter((write) => write.granted === true)
+      .map((write) => `${write.operation} sur ${table.name}`),
+  );
+  if (granted.length > 0) {
+    return blocked(
+      `Le rôle configuré possède des privilèges d'écriture (${granted.join(", ")}) : un rôle de surveillance doit être strictement en lecture seule. Aucune requête supplémentaire n'est exécutée.`,
+    );
+  }
+
+  const unreadablePrivilege = tables.flatMap((table) =>
+    table.writes
+      .filter((write) => write.granted === null)
+      .map((write) => `${write.operation} sur ${table.name}`),
+  );
+  if (unreadablePrivilege.length > 0) {
+    return blocked(
+      `Privilèges d'écriture non vérifiables (${unreadablePrivilege.join(", ")}) : aucune requête supplémentaire n'est exécutée.`,
+      "unavailable",
+    );
+  }
+
+  if (canCreate === null) {
+    return blocked(
+      "Privilèges CREATEDB/CREATEROLE non vérifiables : aucune requête supplémentaire n'est exécutée.",
+      "unavailable",
+    );
+  }
+
+  const tableNames = tables.map((table) => table.name).join(" et ");
+  const readOnlyDetail = `non propriétaire de ${tableNames}, sans privilège INSERT/UPDATE/DELETE sur ces deux tables`;
+
+  if (canCreate) {
     return {
       verified: true,
       proceed: true,
@@ -213,21 +295,7 @@ export function evaluateMonitoringRole(outcome: QueryOutcome): RoleEvaluation {
         label: "Rôle de surveillance (lecture seule)",
         status: "WARNING",
         evidence: "verified",
-        detail: "Rôle de surveillance non superutilisateur et non propriétaire, mais doté de privilèges CREATEDB/CREATEROLE : à restreindre.",
-      },
-    };
-  }
-
-  if (feedbackOwner === null) {
-    return {
-      verified: true,
-      proceed: true,
-      check: {
-        id: "neon:role",
-        label: "Rôle de surveillance (lecture seule)",
-        status: "WARNING",
-        evidence: "verified",
-        detail: "Rôle de surveillance non superutilisateur, mais propriété de la table feedback non vérifiable (table absente ?).",
+        detail: `Rôle de surveillance non superutilisateur, ${readOnlyDetail}, mais doté de privilèges CREATEDB/CREATEROLE : à restreindre.`,
       },
     };
   }
@@ -240,7 +308,7 @@ export function evaluateMonitoringRole(outcome: QueryOutcome): RoleEvaluation {
       label: "Rôle de surveillance (lecture seule)",
       status: "OK",
       evidence: "verified",
-      detail: "Rôle de surveillance vérifié : non superutilisateur, non propriétaire des tables applicatives, sans privilège de création.",
+      detail: `Rôle de surveillance vérifié : non superutilisateur, ${readOnlyDetail}, sans privilège de création.`,
     },
   };
 }

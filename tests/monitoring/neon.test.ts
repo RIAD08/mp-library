@@ -27,6 +27,13 @@ function healthyQuery(): SqlQuery {
           is_superuser: false,
           can_create_roles: false,
           feedback_owner: "owner_role",
+          feedback_attempt_owner: "owner_role",
+          feedback_can_insert: false,
+          feedback_can_update: false,
+          feedback_can_delete: false,
+          feedback_attempt_can_insert: false,
+          feedback_attempt_can_update: false,
+          feedback_attempt_can_delete: false,
         },
       ],
       [READ_ONLY_QUERIES.selectOne]: [{ ok: 1 }],
@@ -192,12 +199,25 @@ describe("Neon : collecteur", () => {
   });
 
   test("le propriétaire de la table feedback est BLOCKED", async () => {
+    // monitor owns public.feedback → must be BLOCKED and mention "propriétaire"
     const output = await collectNeon({
       readonlyUrl: "postgres://lecteur:secret@db.example/mp",
       apiKey: null,
       projectId: null,
       queryFactory: () => async () => [
-        { role_name: "owner", is_superuser: false, can_create_roles: false, feedback_owner: "owner" },
+        {
+          role_name: "owner",
+          is_superuser: false,
+          can_create_roles: false,
+          feedback_owner: "owner",
+          feedback_attempt_owner: "other_role",
+          feedback_can_insert: false,
+          feedback_can_update: false,
+          feedback_can_delete: false,
+          feedback_attempt_can_insert: false,
+          feedback_attempt_can_update: false,
+          feedback_attempt_can_delete: false,
+        },
       ],
     });
 
@@ -206,7 +226,205 @@ describe("Neon : collecteur", () => {
     assert.match(role?.detail ?? "", /propriétaire/);
   });
 
+  // F-N4 — feedback_attempt owned by the monitoring role → BLOCKED
+  test("le propriétaire de la table feedback_attempt est BLOCKED", async () => {
+    const output = await collectNeon({
+      readonlyUrl: "postgres://lecteur:secret@db.example/mp",
+      apiKey: null,
+      projectId: null,
+      queryFactory: () => async () => [
+        {
+          role_name: "monitor",
+          is_superuser: false,
+          can_create_roles: false,
+          feedback_owner: "other_role",
+          feedback_attempt_owner: "monitor",
+          feedback_can_insert: false,
+          feedback_can_update: false,
+          feedback_can_delete: false,
+          feedback_attempt_can_insert: false,
+          feedback_attempt_can_update: false,
+          feedback_attempt_can_delete: false,
+        },
+      ],
+    });
+
+    const role = neonSection(output).checks.find((check) => check.id === "neon:role");
+    assert.equal(role?.status, "BLOCKED");
+    assert.match(role?.detail ?? "", /propriétaire/);
+    assert.equal(output.facts.neon_role_verified, false);
+  });
+
+  // F-N4 — each INSERT/UPDATE/DELETE privilege on both tables → BLOCKED
+  for (const [table, field] of [
+    ["feedback", "feedback_can_insert"],
+    ["feedback", "feedback_can_update"],
+    ["feedback", "feedback_can_delete"],
+    ["feedback_attempt", "feedback_attempt_can_insert"],
+    ["feedback_attempt", "feedback_attempt_can_update"],
+    ["feedback_attempt", "feedback_attempt_can_delete"],
+  ] as const) {
+    test(`privilege ${field} granted → BLOCKED`, async () => {
+      const output = await collectNeon({
+        readonlyUrl: "postgres://lecteur:secret@db.example/mp",
+        apiKey: null,
+        projectId: null,
+        queryFactory: () => async () => [
+          {
+            role_name: "monitor",
+            is_superuser: false,
+            can_create_roles: false,
+            feedback_owner: "other_role",
+            feedback_attempt_owner: "other_role",
+            feedback_can_insert: false,
+            feedback_can_update: false,
+            feedback_can_delete: false,
+            feedback_attempt_can_insert: false,
+            feedback_attempt_can_update: false,
+            feedback_attempt_can_delete: false,
+            [field]: true,
+          },
+        ],
+      });
+
+      const role = neonSection(output).checks.find((check) => check.id === "neon:role");
+      assert.equal(role?.status, "BLOCKED", `expected BLOCKED when ${field} = true`);
+      assert.match(role?.detail ?? "", new RegExp("public\\." + table));
+      assert.equal(output.facts.neon_role_verified, false);
+    });
+  }
+
+  // F-N4 — any unreadable write privilege (null) → BLOCKED
+  for (const [table, field] of [
+    ["feedback", "feedback_can_insert"],
+    ["feedback", "feedback_can_update"],
+    ["feedback", "feedback_can_delete"],
+    ["feedback_attempt", "feedback_attempt_can_insert"],
+    ["feedback_attempt", "feedback_attempt_can_update"],
+    ["feedback_attempt", "feedback_attempt_can_delete"],
+  ] as const) {
+    test(`privilege ${field} unreadable (null) → BLOCKED`, async () => {
+      const output = await collectNeon({
+        readonlyUrl: "postgres://lecteur:secret@db.example/mp",
+        apiKey: null,
+        projectId: null,
+        queryFactory: () => async () => [
+          {
+            role_name: "monitor",
+            is_superuser: false,
+            can_create_roles: false,
+            feedback_owner: "other_role",
+            feedback_attempt_owner: "other_role",
+            feedback_can_insert: false,
+            feedback_can_update: false,
+            feedback_can_delete: false,
+            feedback_attempt_can_insert: false,
+            feedback_attempt_can_update: false,
+            feedback_attempt_can_delete: false,
+            [field]: null,
+          },
+        ],
+      });
+
+      const role = neonSection(output).checks.find((check) => check.id === "neon:role");
+      assert.equal(role?.status, "BLOCKED", `expected BLOCKED when ${field} = null`);
+      assert.equal(role?.evidence, "unavailable");
+      assert.match(role?.detail ?? "", new RegExp("public\\." + table));
+      assert.equal(output.facts.neon_role_verified, false);
+    });
+  }
+
+  // F-N4 — unreadable ownership on feedback → BLOCKED
+  test("propriété de feedback non vérifiable (null) → BLOCKED", async () => {
+    const output = await collectNeon({
+      readonlyUrl: "postgres://lecteur:secret@db.example/mp",
+      apiKey: null,
+      projectId: null,
+      queryFactory: () => async () => [
+        {
+          role_name: "monitor",
+          is_superuser: false,
+          can_create_roles: false,
+          feedback_owner: null,
+          feedback_attempt_owner: "other_role",
+          feedback_can_insert: false,
+          feedback_can_update: false,
+          feedback_can_delete: false,
+          feedback_attempt_can_insert: false,
+          feedback_attempt_can_update: false,
+          feedback_attempt_can_delete: false,
+        },
+      ],
+    });
+
+    const role = neonSection(output).checks.find((check) => check.id === "neon:role");
+    assert.equal(role?.status, "BLOCKED");
+    assert.equal(role?.evidence, "unavailable");
+    assert.match(role?.detail ?? "", /public\.feedback\b/);
+    assert.equal(output.facts.neon_role_verified, false);
+  });
+
+  // F-N4 — unreadable ownership on feedback_attempt → BLOCKED
+  test("propriété de feedback_attempt non vérifiable (null) → BLOCKED", async () => {
+    const output = await collectNeon({
+      readonlyUrl: "postgres://lecteur:secret@db.example/mp",
+      apiKey: null,
+      projectId: null,
+      queryFactory: () => async () => [
+        {
+          role_name: "monitor",
+          is_superuser: false,
+          can_create_roles: false,
+          feedback_owner: "other_role",
+          feedback_attempt_owner: null,
+          feedback_can_insert: false,
+          feedback_can_update: false,
+          feedback_can_delete: false,
+          feedback_attempt_can_insert: false,
+          feedback_attempt_can_update: false,
+          feedback_attempt_can_delete: false,
+        },
+      ],
+    });
+
+    const role = neonSection(output).checks.find((check) => check.id === "neon:role");
+    assert.equal(role?.status, "BLOCKED");
+    assert.equal(role?.evidence, "unavailable");
+    assert.match(role?.detail ?? "", /public\.feedback_attempt/);
+    assert.equal(output.facts.neon_role_verified, false);
+  });
+
+  // F-N4 — unreadable superuser status (null) → BLOCKED
+  test("statut superutilisateur non vérifiable (null) → BLOCKED", async () => {
+    const output = await collectNeon({
+      readonlyUrl: "postgres://lecteur:secret@db.example/mp",
+      apiKey: null,
+      projectId: null,
+      queryFactory: () => async () => [
+        {
+          role_name: "monitor",
+          is_superuser: null,
+          can_create_roles: false,
+          feedback_owner: "other_role",
+          feedback_attempt_owner: "other_role",
+          feedback_can_insert: false,
+          feedback_can_update: false,
+          feedback_can_delete: false,
+          feedback_attempt_can_insert: false,
+          feedback_attempt_can_update: false,
+          feedback_attempt_can_delete: false,
+        },
+      ],
+    });
+
+    const role = neonSection(output).checks.find((check) => check.id === "neon:role");
+    assert.equal(role?.status, "BLOCKED");
+    assert.equal(role?.evidence, "unavailable");
+    assert.equal(output.facts.neon_role_verified, false);
+  });
+
   test("un rôle avec CREATEDB/CREATEROLE est WARNING", async () => {
+    // All new fields must be present and clean for the check to reach the CREATEDB branch.
     const output = await collectNeon({
       readonlyUrl: "postgres://lecteur:secret@db.example/mp",
       apiKey: null,
@@ -214,7 +432,19 @@ describe("Neon : collecteur", () => {
       queryFactory: () => async (text: string) => {
         if (text === READ_ONLY_QUERIES.role) {
           return [
-            { role_name: "monitor", is_superuser: false, can_create_roles: true, feedback_owner: "owner_role" },
+            {
+              role_name: "monitor",
+              is_superuser: false,
+              can_create_roles: true,
+              feedback_owner: "owner_role",
+              feedback_attempt_owner: "owner_role",
+              feedback_can_insert: false,
+              feedback_can_update: false,
+              feedback_can_delete: false,
+              feedback_attempt_can_insert: false,
+              feedback_attempt_can_update: false,
+              feedback_attempt_can_delete: false,
+            },
           ];
         }
         return healthyQuery()(text);

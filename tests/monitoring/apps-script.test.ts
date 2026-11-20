@@ -55,7 +55,11 @@ function formatCasablanca(date: Date, timeZone: string, format: string): string 
   return "";
 }
 
-function createHarness(secret: string | null = SECRET, now?: Date): Harness {
+function createHarness(
+  secret: string | null = SECRET,
+  now?: Date,
+  onSendEmail?: (message: Record<string, unknown>) => void,
+): Harness {
   const properties = new Map<string, string>();
   if (secret !== null) properties.set("REPORT_HMAC_SECRET", secret);
   const cache = new Map<string, string>();
@@ -128,6 +132,7 @@ function createHarness(secret: string | null = SECRET, now?: Date): Harness {
     },
     MailApp: {
       sendEmail: (message: Record<string, unknown>) => {
+        if (onSendEmail) onSendEmail(message);
         emails.push(message);
       },
     },
@@ -326,6 +331,131 @@ describe("Apps Script : détection de rapport manquant", () => {
 
     harness.checkDailyReport();
     assert.equal(harness.emails.length, 0);
+  });
+
+  // F-A13: configuration alert when HMAC secret is missing
+  test("F-A13 : secret absent → alerte de configuration envoyée (pas d'alerte rapport manquant)", () => {
+    const now = atUtcHour(12);
+    const localNow = casablancaDate(now);
+    const harness = createHarness(null, now); // no secret
+
+    harness.checkDailyReport();
+
+    // One configuration alert, no missing-report alert
+    assert.equal(harness.emails.length, 1);
+    assert.match(String(harness.emails[0].subject), /Configuration HMAC incomplète/);
+    assert.match(String(harness.emails[0].body), /absent/);
+    // The daily watchdog key records the alert; it is not a success marker.
+    assert.equal(harness.properties.has(`deadman:${localNow}`), true);
+    // No sent:daily: key either (no false success marker)
+    assert.equal([...harness.properties.keys()].some((k) => k.startsWith("sent:daily:")), false);
+  });
+
+  // F-A13: configuration alert when HMAC secret is too short
+  test("F-A13 : secret trop court (< 32 chars) → alerte de configuration envoyée", () => {
+    const now = atUtcHour(12);
+    const localNow = casablancaDate(now);
+    const harness = createHarness("short", now);
+
+    harness.checkDailyReport();
+
+    assert.equal(harness.emails.length, 1);
+    assert.match(String(harness.emails[0].subject), /Configuration HMAC incomplète/);
+    assert.match(String(harness.emails[0].body), /trop court/);
+    assert.equal(harness.properties.has(`deadman:${localNow}`), true);
+    assert.equal([...harness.properties.keys()].some((k) => k.startsWith("sent:daily:")), false);
+  });
+
+  // F-A13: configuration alert is not sent before the alert hour
+  test("F-A13 : pas d'alerte de configuration avant 9 h locales", () => {
+    const harness = createHarness(null, atUtcHour(5));
+    harness.checkDailyReport();
+    assert.equal(harness.emails.length, 0);
+  });
+
+  // F-A13: configuration alert is deduplicated — not sent twice on the same day
+  test("F-A13 : alerte de configuration envoyée une seule fois par jour", () => {
+    const now = atUtcHour(12);
+    const harness = createHarness(null, now);
+
+    harness.checkDailyReport();
+    harness.checkDailyReport();
+    harness.checkDailyReport();
+
+    assert.equal(harness.emails.length, 1);
+  });
+
+  // F-A13: MailApp failure → no deduplication key set → retry on next invocation
+  test("F-A13 : échec MailApp → clé non enregistrée → réessai possible", () => {
+    const now = atUtcHour(12);
+    const localNow = casablancaDate(now);
+    let attempts = 0;
+
+    const harness = createHarness(null, now, () => {
+      attempts++;
+      if (attempts === 1) throw new Error("MailApp quota exceeded");
+    });
+
+    // First invocation: MailApp throws — key must NOT be recorded
+    harness.checkDailyReport();
+    assert.equal(harness.emails.length, 0, "no email after MailApp failure");
+    assert.equal(harness.properties.has(`deadman:${localNow}`), false, "key not set after failure");
+
+    // Second invocation: MailApp succeeds — key must be recorded
+    harness.checkDailyReport();
+    assert.equal(harness.emails.length, 1, "email sent on retry");
+    assert.equal(harness.properties.has(`deadman:${localNow}`), true, "key set after success");
+  });
+
+  // F-A13: configuration alert uses default email when REPORT_TO_EMAIL is unset
+  test("F-A13 : alerte de configuration envoyée au destinataire par défaut si REPORT_TO_EMAIL absent", () => {
+    const now = atUtcHour(12);
+    const harness = createHarness(null, now);
+    // Ensure REPORT_TO_EMAIL is not set (harness with null secret does not set it)
+
+    harness.checkDailyReport();
+
+    assert.equal(harness.emails.length, 1);
+    assert.equal(harness.emails[0].to, "hourmatriad07@gmail.com");
+  });
+
+  // F-A13: configuration alert uses REPORT_TO_EMAIL when set
+  test("F-A13 : alerte de configuration envoyée au destinataire configuré", () => {
+    const now = atUtcHour(12);
+    const harness = createHarness(null, now);
+    harness.properties.set("REPORT_TO_EMAIL", "custom@example.com");
+
+    harness.checkDailyReport();
+
+    assert.equal(harness.emails.length, 1);
+    assert.equal(harness.emails[0].to, "custom@example.com");
+  });
+
+  // F-A13: configuration alert does not set a sent:daily: success marker
+  test("F-A13 : alerte de configuration ne pose pas de marqueur sent:daily:", () => {
+    const now = atUtcHour(12);
+    const localNow = casablancaDate(now);
+    const harness = createHarness(null, now);
+
+    harness.checkDailyReport();
+
+    // No false successful daily-report marker
+    assert.equal([...harness.properties.keys()].some((k) => k.startsWith("sent:daily:")), false);
+    // The daily watchdog key is recorded, under `deadman:<date>`.
+    assert.equal(harness.properties.has(`deadman:${localNow}`), true);
+  });
+
+  // F-A13: valid secret → missing-report path is used, not config alert
+  test("F-A13 : secret valide → chemin rapport manquant utilisé, pas alerte config", () => {
+    const now = atUtcHour(12);
+    const localNow = casablancaDate(now);
+    const harness = createHarness(SECRET, now);
+
+    harness.checkDailyReport();
+
+    assert.equal(harness.emails.length, 1);
+    assert.match(String(harness.emails[0].subject), /Aucun rapport quotidien/);
+    assert.equal(harness.properties.has(`deadman:${localNow}`), true);
   });
 });
 

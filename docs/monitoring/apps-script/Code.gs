@@ -27,8 +27,16 @@
  *
  * Dead-man switch
  *   `checkDailyReport()` is meant to run from a daily time-driven trigger
- *   (09:00 or later, Africa/Casablanca). If no `sent:daily:<today>` exists it
- *   emails the owner once. See docs/monitoring/SETUP_AND_RECOVERY.md.
+ *   (09:00 or later, Africa/Casablanca).
+ *
+ *   Two alert paths:
+ *     a) Configuration alert (F-A13): when REPORT_HMAC_SECRET is missing or
+ *        < 32 chars, one alert per day under the same `deadman:<date>` key.
+ *     b) Missing-report alert: when the secret is valid but no signed report
+ *        has arrived, one alert per day under `deadman:<date>`.
+ *
+ *   Both alerts are sent after MailApp succeeds; a failed send is retried on
+ *   the next trigger invocation. See docs/monitoring/SETUP_AND_RECOVERY.md.
  *
  * Deployment
  *   Deploy > New deployment > Web app
@@ -206,28 +214,84 @@ function localDate_() {
 
 /**
  * Dead-man switch: run from a daily time-driven trigger (09:00 local or later).
- * Sends one alert per day when no signed daily report was stored. It never
- * throws, so a trigger failure cannot disable the receiver.
+ *
+ * Two independent alert paths:
+ *
+ *  1. Configuration alert (F-A13): when REPORT_HMAC_SECRET is missing or
+ *     shorter than 32 characters the script cannot verify signed reports, so
+ *     the owner must be notified. The alert is sent without relying on the
+ *     missing secret, deduplicated under `deadman:<date>`.
+ *
+ *  2. Missing-report alert (existing behaviour): when the secret is valid but
+ *     no signed daily report has been stored for today.
+ *
+ * The function never throws: a trigger failure must not disable the receiver.
+ * Properties are set only after MailApp.sendEmail succeeds, so a failed send
+ * is retried on the next trigger invocation.
  */
 function checkDailyReport() {
   try {
     var properties = PropertiesService.getScriptProperties();
     var secret = properties.getProperty('REPORT_HMAC_SECRET');
-    if (!secret || secret.length < 32) return;
 
-    var now = new Date();
-    var hour = Number(Utilities.formatDate(now, REPORT_TIMEZONE, 'H'));
-    if (!isFinite(hour) || hour < MISSING_REPORT_ALERT_HOUR) return;
+    // --- Path 1: configuration alert (F-A13) ---
+    if (!secret || secret.length < 32) {
+      var now = new Date();
+      var hour = Number(Utilities.formatDate(now, REPORT_TIMEZONE, 'H'));
+      // Only alert after the expected report hour to reduce noise during setup.
+      if (!isFinite(hour) || hour < MISSING_REPORT_ALERT_HOUR) return;
 
-    var today = localDate_();
-    if (properties.getProperty(PROPERTY_PREFIX + DAILY_KEY_PREFIX + today)) return;
-    if (properties.getProperty(DEADMAN_PREFIX + today)) return;
+      var today = localDate_();
+      var configAlertKey = DEADMAN_PREFIX + today;
+      // Deduplicate: one configuration alert per day.
+      if (properties.getProperty(configAlertKey)) return;
 
-    var to = properties.getProperty('REPORT_TO_EMAIL') || 'hourmatriad07@gmail.com';
-    var body = [
+      var to = properties.getProperty('REPORT_TO_EMAIL') || 'hourmatriad07@gmail.com';
+      var missingOrShort = !secret ? 'absent' : 'trop court (minimum 32 caractères)';
+      var configBody = [
+        'MP Library — surveillance — alerte de configuration',
+        '',
+        'REPORT_HMAC_SECRET est ' + missingOrShort + '.',
+        'Le script ne peut pas vérifier les rapports signés.',
+        '',
+        'Action requise : ouvrir le projet Apps Script >',
+        '  Paramètres du projet > Propriétés du script',
+        'et définir REPORT_HMAC_SECRET avec une valeur de 32 caractères minimum.',
+        '(Utiliser : openssl rand -hex 32)',
+        '',
+        'Date concernée : ' + today,
+        'Procédure : docs/monitoring/SETUP_AND_RECOVERY.md',
+      ].join('\n');
+
+      // MailApp may throw (quota, authorisation). Do not set the deduplication
+      // key before the call: a failed send must be retried next time.
+      MailApp.sendEmail({
+        to: to,
+        subject: '[MP LIBRARY] Configuration HMAC incomplète — ' + today,
+        body: configBody,
+        name: 'MP Library — Monitoring',
+      });
+      // Record only after successful delivery.
+      properties.setProperty(configAlertKey, now.toISOString());
+      pruneOldKeys_(properties);
+      console.log('configuration alert sent for ' + today);
+      return;
+    }
+
+    // --- Path 2: missing-report alert (existing behaviour) ---
+    var now2 = new Date();
+    var hour2 = Number(Utilities.formatDate(now2, REPORT_TIMEZONE, 'H'));
+    if (!isFinite(hour2) || hour2 < MISSING_REPORT_ALERT_HOUR) return;
+
+    var today2 = localDate_();
+    if (properties.getProperty(PROPERTY_PREFIX + DAILY_KEY_PREFIX + today2)) return;
+    if (properties.getProperty(DEADMAN_PREFIX + today2)) return;
+
+    var to2 = properties.getProperty('REPORT_TO_EMAIL') || 'hourmatriad07@gmail.com';
+    var body2 = [
       'MP Library — surveillance',
       '',
-      'Aucun rapport quotidien signé n\'a été reçu pour le ' + today + '.',
+      'Aucun rapport quotidien signé n\'a été reçu pour le ' + today2 + '.',
       '',
       'Causes possibles : workflow GitHub Actions non exécuté, secrets absents ou',
       'expirés, webhook Apps Script indisponible, ou rapport rejeté par la',
@@ -238,13 +302,13 @@ function checkDailyReport() {
     ].join('\n');
 
     MailApp.sendEmail({
-      to: to,
-      subject: '[MP LIBRARY] Aucun rapport quotidien — ' + today,
-      body: body,
+      to: to2,
+      subject: '[MP LIBRARY] Aucun rapport quotidien — ' + today2,
+      body: body2,
       name: 'MP Library — Monitoring',
     });
-    properties.setProperty(DEADMAN_PREFIX + today, now.toISOString());
-    console.log('dead-man alert sent for ' + today);
+    properties.setProperty(DEADMAN_PREFIX + today2, now2.toISOString());
+    console.log('dead-man alert sent for ' + today2);
   } catch (error) {
     console.error('dead-man check failed: ' + (error && error.name ? error.name : 'error'));
   }

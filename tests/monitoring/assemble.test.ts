@@ -177,6 +177,19 @@ describe("assemblage : actions et limites", () => {
     assert.ok(value.summary[4].includes("SELECT 1"));
     assert.ok(value.summary[5].includes("12 message"));
   });
+
+  test("des alertes Dependabot indisponibles ne sont jamais comptées comme zéro", () => {
+    const value = report(undefined, {
+      github_open_prs: 1,
+      github_open_issues: 0,
+      dependabot_open: null,
+    });
+
+    const githubSummary = value.summary.find((line) => line.startsWith("GitHub :"));
+    assert.ok(githubSummary);
+    assert.match(githubSummary, /alertes Dependabot indisponibles/);
+    assert.doesNotMatch(githubSummary, /0 alerte\(s\) Dependabot/);
+  });
 });
 
 describe("assemblage : mode test", () => {

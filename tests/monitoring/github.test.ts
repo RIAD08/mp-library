@@ -301,9 +301,30 @@ describe("GitHub : collecteur", () => {
 
     const section = siteSection(output);
     assert.equal(section.checks.find((check) => check.id === "gh:dependabot")?.status, "BLOCKED");
+    assert.equal(output.facts.dependabot_open, null);
+    assert.equal(output.facts.dependabot_production_high, null);
+    assert.equal(output.facts.dependabot_development_high, null);
     const secret = section.checks.find((check) => check.id === "gh:secret-scanning");
     assert.equal(secret?.status, "BLOCKED");
     assert.equal(secret?.informational, true);
+  });
+
+  test("une réponse Dependabot 200 non tableau reste BLOCKED, jamais 0 alerte", async () => {
+    const output = await collectGithub({
+      repo: "RIAD08/mp-library",
+      token: "jeton-de-test",
+      fetchImpl: routedFetch(
+        repositoryRoutes({
+          "/dependabot/alerts": () => jsonResponse({ message: "shape inattendue" }),
+        }),
+      ),
+      lockfilePath: "chemin/inexistant/package-lock.json",
+    });
+
+    const dependabot = siteSection(output).checks.find((check) => check.id === "gh:dependabot");
+    assert.equal(dependabot?.status, "BLOCKED");
+    assert.match(dependabot?.detail ?? "", /ni comme 0/i);
+    assert.equal(output.facts.dependabot_open, null);
   });
 
   test("un dépôt inaccessible ne fait pas échouer le run", async () => {

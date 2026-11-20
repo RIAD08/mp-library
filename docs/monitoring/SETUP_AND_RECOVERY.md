@@ -75,12 +75,16 @@ postgresql://mp_library_monitor:<mot-de-passe>@<hôte-neon>/<base>?sslmode=requi
 
 Le collecteur n'exécute que des `SELECT` constantes, refuse les commentaires, les instructions multiples et tout mot-clé d'écriture (`INSERT`, `UPDATE`, `DELETE`, `DROP`, `ALTER`, `TRUNCATE`, `SET`, `INTO`…). Un test le vérifie.
 
-Avant toute autre requête, le collecteur exécute une **requête d'identité** (`current_user`, `rolsuper`, `rolcreatedb/rolcreaterole`, propriétaire de `feedback`) :
+Avant toute autre requête, le collecteur exécute une **requête d'identité** (`current_user`, `rolsuper`, `rolcreatedb/rolcreaterole`, propriété de `feedback` et `feedback_attempt`, privilèges `INSERT`/`UPDATE`/`DELETE` sur ces deux tables) :
 
-- rôle superutilisateur ou propriétaire de `feedback` → **BLOCKED**, aucune requête supplémentaire ;
-- privilèges `CREATEDB`/`CREATEROLE` → **WARNING** ;
-- identité illisible ou connexion refusée → **BLOCKED** (fail-closed) ;
-- table `feedback` absente → **WARNING** (propriété non vérifiable).
+- rôle superutilisateur → **BLOCKED** ;
+- rôle propriétaire de `feedback` ou de `feedback_attempt` → **BLOCKED** ;
+- privilège `INSERT`, `UPDATE` ou `DELETE` sur l'une des deux tables → **BLOCKED** ;
+- propriété ou privilège illisible, ou table absente → **BLOCKED** (fail-closed) ;
+- privilèges `CREATEDB`/`CREATEROLE` → **WARNING** (la vérification se poursuit) ;
+- identité illisible ou connexion refusée → **BLOCKED**, aucune requête supplémentaire.
+
+Le rapport décrit exactement les deux tables et les trois privilèges contrôlés ; il n'affirme rien au-delà de ce qui a été lu.
 
 Cette vérification ne lit jamais `DATABASE_URL`, n'utilise aucun identifiant propriétaire et n'écrit rien. Elle prouve le **rôle**, pas seulement la forme des requêtes.
 
@@ -196,14 +200,18 @@ Un rapport quotidien peut manquer sans qu'aucune alerte GitHub ne se déclenche 
    - heure : **09:00–10:00** (ou plus tard), fuseau du projet sur `Africa/Casablanca` ;
 3. comportement :
    - avant 09:00 locale, aucune action ;
+   - si `REPORT_HMAC_SECRET` est absent ou fait moins de 32 caractères, **une alerte de configuration** est envoyée avec `MailApp` (aucun secret requis), puis la propriété `deadman:<aujourd'hui>` est posée. Aucun `sent:daily:` n'est écrit : une alerte de configuration ne vaut jamais rapport livré ;
    - si `sent:daily:<aujourd'hui>` existe, aucune action ;
    - sinon, **un seul** email d'alerte par jour, puis propriété `deadman:<aujourd'hui>`.
+   - la propriété `deadman:<date>` n'est écrite **qu'après** un `MailApp` réussi ; un échec d'envoi est retenté au déclenchement suivant.
+   - l'alerte de configuration et l'alerte de rapport manquant partagent la clé `deadman:<date>` : au plus une alerte de surveillance par jour.
 
 Limites assumées :
 
 - Apps Script ne peut pas prouver qu'un workflow GitHub **aurait dû** s'exécuter ; il constate seulement l'absence de rapport signé.
 - Le déclencheur dépend des quotas Google (largement suffisants : un appel/jour) et doit être recréé si le projet Apps Script est remplacé.
 - Un rapport rejeté par HMAC ne stocke pas `sent:daily:` : l'alerte se déclenche, ce qui est le comportement voulu.
+- Une alerte de configuration prouve que `MailApp` fonctionne et que le secret est absent ou trop court ; elle ne prouve pas que GitHub peut joindre le webhook.
 - Aucun service externe payant ni dépendance supplémentaire n'est utilisé.
 
 ---
@@ -225,6 +233,8 @@ Limites assumées :
 `GITHUB_TOKEN` est fourni automatiquement par GitHub Actions ; il n'y a pas de secret à créer. Les permissions du workflow (`actions`, `contents`, `issues`, `pull-requests`, `security-events` en lecture) sont déjà déclarées.
 
 > **Pourquoi `REPORT_ADMIN_TOKEN` est séparé :** `administration` n'est **pas** une permission accordable à `GITHUB_TOKEN` (elle n'existe pas dans la liste des clés `permissions:`). Sans ce jeton, la protection de branche et les rulesets sont rapportés `UNKNOWN`/`BLOCKED` — jamais « absents ». Ne jamais ajouter `administration: read` au workflow : la clé est invalide et le rendrait non démarrable.
+
+> **Limite connue — alertes Dependabot :** même avec `security-events: read`, l'API `/repos/{owner}/{repo}/dependabot/alerts` peut répondre `403` (`Resource not accessible by integration`) lorsqu'elle est appelée avec le `GITHUB_TOKEN` d'Actions. Dans ce cas le rapport affiche **`BLOCKED`** et « alertes Dependabot indisponibles » ; il ne les compte **jamais** comme `0` ni comme saines. Aucun jeton ni permission supplémentaire n'est ajouté par défaut. Si la couverture Dependabot est exigée, utiliser un jeton fine-grained dédié avec **Dependabot alerts: read** (hors périmètre de ce workflow) et documenter ce choix.
 
 **Variables (facultatives, valeurs par défaut dans le code) :**
 
@@ -289,7 +299,8 @@ Un run `test` utilise une clé d'idempotence distincte : il **ne consomme pas** 
 1. Créer le déclencheur quotidien `checkDailyReport` (§7.5) après le premier email réussi.
 2. Le lendemain, vérifier qu'aucune alerte « Aucun rapport quotidien » n'arrive lorsque le rapport a bien été reçu.
 3. Test négatif contrôlé (facultatif, en connaissance de cause) : supprimer `sent:daily:<date>` **après** le créneau et exécuter `checkDailyReport` manuellement ; une alerte unique doit arriver. La propriété `deadman:<date>` empêche les répétitions.
-4. Une alerte reçue alors que le workflow semblait vert signale un problème de livraison (HMAC, webhook, quota), pas nécessairement un cron arrêté.
+4. Test négatif de configuration (facultatif) : après 09:00 locale, retirer temporairement `REPORT_HMAC_SECRET`, exécuter `checkDailyReport` ; une alerte « Configuration HMAC incomplète » doit arriver, sans marqueur `sent:daily:`. Restaurer ensuite le secret **et** supprimer `deadman:<date>` pour permettre les tests suivants.
+5. Une alerte reçue alors que le workflow semblait vert signale un problème de livraison (HMAC, webhook, quota), pas nécessairement un cron arrêté.
 
 ### Planification et fuseau horaire
 
@@ -364,7 +375,7 @@ Pour l'activer : fusionner le code (déjà dans la branche) puis approuver le d�
 | `not_configured` | propriété Apps Script absente | renseigner `REPORT_HMAC_SECRET` |
 | Protection de branche `BLOCKED` | `GITHUB_TOKEN` ne peut pas lire l'administration | ajouter `REPORT_ADMIN_TOKEN` (Administration: read) ; l'absence n'est jamais affirmée sans preuve |
 | Site `BLOCKED` / `429` | Bot Protection challenge le runner | comportement attendu ; se fier à UptimeRobot, ne pas désactiver la protection |
-| GitHub `403` / `BLOCKED` Dependabot | permissions ou offre GitHub | vérifier `actions: read`, `security-events: read` et l'offre |
+| GitHub `403` / `BLOCKED` Dependabot | limitation connue du `GITHUB_TOKEN` d'Actions (même avec `security-events: read`) | le rapport indique `BLOCKED` et « alertes Dependabot indisponibles », jamais `0` ; un jeton dédié « Dependabot alerts: read » est requis pour la couverture |
 | Vercel `403` | jeton sans portée équipe | recréer un jeton Viewer sur `riad08` |
 | Neon `BLOCKED` rôle | superutilisateur, propriétaire des tables ou identité illisible | utiliser un rôle dédié `SELECT` (§3) ; aucune requête n'est exécutée si l'identité n'est pas vérifiée |
 | Neon `BLOCKED` credentials | rôle/password invalide | recréer le rôle lecture seule (§3) |
@@ -392,7 +403,7 @@ Pour l'activer : fusionner le code (déjà dans la branche) puis approuver le d�
 1. Apps Script → Script properties → supprimer `sent:daily:<AAAA-MM-JJ>`.
 2. Relancer le workflow.
 3. Cette opération **peut envoyer un doublon** : à faire uniquement avec accord explicite.
-4. Supprimer aussi `deadman:<AAAA-MM-JJ>` si une alerte de rapport manquant a déjà été envoyée ce jour-là.
+4. Supprimer aussi `deadman:<AAAA-MM-JJ>` si une alerte de surveillance (rapport manquant ou configuration HMAC) a déjà été envoyée ce jour-là.
 
 ### Révoquer un secret compromis
 
