@@ -25,4 +25,4 @@ Le dépôt contient un système de rapport quotidien (GitHub Actions → Apps Sc
 - [`docs/monitoring/MP_LIBRARY_AUDIT_REPORT.md`](docs/monitoring/MP_LIBRARY_AUDIT_REPORT.md) — audit ;
 - [`docs/monitoring/DAILY_REPORT_SAMPLE.md`](docs/monitoring/DAILY_REPORT_SAMPLE.md) — exemple réel de sortie.
 
-> Ce système n'est **pas encore activé** : les secrets, le déploiement Apps Script, le déclencheur dead-man et la fusion restent à faire par le propriétaire. Les sources non configurées sont rapportées `BLOCKED`, jamais `OK`.
+> Le système est **fusionné sur `main`** (PR #2, merge `754fd2a`), mais il n'est **pas encore opérationnel** : les secrets GitHub, le rôle Neon vérifié, le déploiement Apps Script, le déclencheur dead-man et la réception d'un email réel restent à effectuer ou à vérifier. Le cron est actif, mais un run non configuré échoue proprement. Les sources non configurées sont rapportées `BLOCKED`, jamais `OK`.

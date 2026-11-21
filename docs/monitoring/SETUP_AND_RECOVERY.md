@@ -3,7 +3,7 @@
 Ce document décrit **tout ce qui reste à faire** pour rendre le rapport quotidien opérationnel, puis comment le maintenir et le réparer.
 
 > **Le système n'est pas opérationnel tant que les critères du §11 ne sont pas tous validés.**
-> Le code, les tests et les workflows existent déjà ; il manque les secrets, le déploiement Apps Script, la fusion et un email réellement reçu.
+> **État au 21/11/2026 :** le code est fusionné sur `main` (PR #2, merge `754fd2a`) et le cron est actif. Il manque encore les secrets GitHub, un rôle Neon vérifié, le récepteur Apps Script et son déclencheur, un email réellement reçu et un run planifié confirmé. Le cron actif échoue proprement tant que ces éléments ne sont pas configurés.
 
 ---
 
@@ -11,12 +11,12 @@ Ce document décrit **tout ce qui reste à faire** pour rendre le rapport quotid
 
 Actions nécessitant votre accord explicite :
 
-- [ ] pousser la branche et ouvrir une PR ;
+- [x] pousser la branche et ouvrir une PR — fait le 20/11/2026 ;
 - [ ] créer les secrets GitHub listés au §8 ;
 - [ ] déployer le récepteur Google Apps Script ;
-- [ ] fusionner sur `main` — **un push sur `main` déclenche un déploiement Vercel de production** ;
-- [ ] activer le cron ;
-- [ ] (optionnel) déployer `/api/health`.
+- [x] fusionner sur `main` — fait le 20/11/2026 (merge `754fd2a`) ; **un push sur `main` déclenche un déploiement Vercel de production** ;
+- [x] activer le cron — actif sur `main`, mais non configuré ;
+- [ ] (optionnel) vérifier le déploiement de `/api/health`.
 
 Actions **interdites** sans nouvelle instruction explicite :
 
@@ -37,10 +37,10 @@ Actions **interdites** sans nouvelle instruction explicite :
 4. [ ] Générer le secret HMAC (§6).
 5. [ ] Déployer le récepteur Apps Script et renseigner ses propriétés (§7).
 6. [ ] Ajouter les secrets GitHub (§8).
-7. [ ] Pousser la branche et vérifier la CI (§9).
+7. [x] Pousser la branche et vérifier la CI (§9) — fait le 20/11/2026 ; runs PR `44756267802` et `main` `44756500929` verts.
 8. [ ] Lancer un rapport **mode test** et vérifier la réception (§9).
-9. [ ] Fusionner, activer le cron, puis vérifier le premier rapport planifié (§10).
-10. [ ] (Optionnel) déployer `/api/health` après approbation (§12).
+9. [x] Fusionner et activer le cron (§10) — fait le 20/11/2026 ; **la vérification du premier rapport planifié reste ouverte**.
+10. [ ] (Optionnel) vérifier le déploiement de `/api/health` après approbation (§12).
 
 ---
 
@@ -218,6 +218,8 @@ Limites assumées :
 
 ## 8. Secrets et variables GitHub
 
+> **État vérifié le 21/11/2026 :** l'API GitHub indique **0 secret** et **0 variable** de dépôt. Aucun nom de secret n'est donc configuré ; les valeurs ne sont jamais affichées.
+
 **Settings → Secrets and variables → Actions → Secrets :**
 
 | Secret | Obligatoire | Origine |
@@ -264,9 +266,9 @@ gh secret set REPORT_ADMIN_TOKEN --repo RIAD08/mp-library
 
 ---
 
-## 9. Première validation (avant fusion)
+## 9. Validation avant activation
 
-1. Pousser la branche et ouvrir une PR.
+1. Le code de monitoring est déjà fusionné sur `main` (PR #2). Toute modification ultérieure passe par une branche dédiée et une PR.
 2. Vérifier que **CI** passe : lint, `tsc`, la suite de tests, build.
 3. **Actions → Rapport quotidien MP Library → Run workflow** :
    - mode : **test** ;
@@ -284,10 +286,12 @@ Un run `test` utilise une clé d'idempotence distincte : il **ne consomme pas** 
 
 ## 10. Fusion, cron et premier rapport planifié
 
-1. Fusionner la PR sur `main` (déclenche un déploiement Vercel de production).
-2. Vérifier le déploiement Vercel puis le site.
-3. Le cron `0 6,7 * * *` est actif dès que le workflow est sur `main`.
-4. Le lendemain à **07:00 Africa/Casablanca**, vérifier :
+> **État au 21/11/2026 :** PR #2 fusionnée dans `754fd2a`, CI et statut de déploiement Vercel verts, cron actif. Le premier rapport planifié et l'email réel ne sont **pas** confirmés ; les secrets sont absents (0/0).
+
+1. [x] Fusionner la PR sur `main` (déclenche un déploiement Vercel de production) — fait le 20/11/2026.
+2. [x] Vérifier le déploiement Vercel puis le site — statut de déploiement vert ; les sondes directes restent `429` Bot Protection.
+3. [x] Le cron `0 6,7 * * *` est actif dès que le workflow est sur `main` — actif, mais non configuré.
+4. [ ] Le lendemain à **07:00 Africa/Casablanca**, vérifier :
    - un seul email (pas de doublon) ;
    - sujet `[MP LIBRARY] Rapport quotidien — AAAA-MM-JJ — STATUT` ;
    - statut cohérent avec les sources configurées ;
@@ -340,11 +344,13 @@ Le système est **opérationnel** seulement si :
 
 Tant que ces quatre points ne sont pas validés, le système doit être considéré comme **non opérationnel**.
 
+> **Au 21/11/2026, aucun des quatre critères n'est validé.** Le code est fusionné et les CI sont vertes, mais aucun email réel ni run planifié ne sont confirmés, et les secrets sont absents.
+
 ---
 
 ## 12. Endpoint `/api/health` (optionnel, approbation requise)
 
-Le code est prêt mais **non déployé** :
+Le code est **fusionné sur `main`**, mais son déploiement et son comportement ne sont **pas vérifiés** (sonde directe `429` Bot Protection) :
 
 - `GET /api/health` exécute `SELECT 1` avec `DATABASE_URL` (identifiant applicatif, pas le rôle de monitoring) ;
 - répond `200 {"status":"ok"}` ou `503 {"status":"unavailable"}` ;
@@ -353,7 +359,7 @@ Le code est prêt mais **non déployé** :
 - timeout de 4 s ;
 - rendu dynamique via `await connection()` (compatible Cache Components) : aucun accès base au build.
 
-Pour l'activer : fusionner le code (déjà dans la branche) puis approuver le déploiement. Ajouter ensuite un monitor UptimeRobot sur `/api/health` et relancer un rapport `test`.
+Pour le vérifier : approuver explicitement une sonde contrôlée ou une règle d'accès adaptée, puis ajouter un monitor UptimeRobot sur `/api/health` et relancer un rapport `test`. Aucun contournement de Bot Protection n'a été effectué.
 
 > Ne jamais ajouter `DATABASE_URL` aux secrets de CI : le build n'en a pas besoin et la CI ne doit pas toucher la production.
 

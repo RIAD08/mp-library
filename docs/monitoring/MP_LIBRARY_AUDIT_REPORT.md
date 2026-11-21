@@ -8,11 +8,35 @@
 > ✅ **Statut global : plateforme saine, monitoring partiel.**
 > Le site est disponible, le déploiement de production est `Ready`, Bot Protection est active.
 > ⚠️ **Depuis le 19/11/2026, Bot Protection challenge les requêtes automatisées** : les sondes HTTP directes du runner reçoivent `429` et sont classées `BLOCKED` (voir §3.6 et §8.7).
-> 🟠 **Le système de rapport quotidien est implémenté et testé, mais PAS encore activé** : aucun secret GitHub n'a été créé, le récepteur Apps Script n'est pas déployé, le cron n'est pas actif et aucun email réel n'a été envoyé ni reçu (voir §8.6 et §8.7).
+> 🟠 **Le monitoring est fusionné sur `main` (PR #2, merge `754fd2a`) mais n'est PAS encore opérationnel.** Au 21/11/2026, l'API GitHub indique 0 secret et 0 variable, le rôle Neon n'est pas vérifié, le récepteur Apps Script et son déclencheur ne sont pas vérifiés, et aucune réception d'email réel ni run planifié ne sont confirmés. Le cron est actif, mais échoue faute de configuration (voir §0, §8.6 et §8.7).
+
+---
+
+## 0. Mise à jour post-fusion (21/11/2026)
+
+Le tableau du §1 reste l'instantané de l'audit initial du 18/11/2026. Cette section décrit l'état après la fusion de la PR #2.
+
+| Domaine | État vérifié | Niveau |
+|---|---|---|
+| Code monitoring | Fusionné sur `main` dans `754fd2ae668f1e7cd7c065551693a8211efb8ff8` (PR #2) | 🟢 Livré |
+| CI du merge | PR `44756267802` et push `main` `44756500929` : succès | 🟢 Vert |
+| Déploiement Vercel | Statut de commit pour `754fd2a` : `success` | 🟢 Déployé |
+| Workflow quotidien | Actif sur `main`, cron `0 6,7 * * *` | 🟠 Actif mais non configuré |
+| Secrets / variables GitHub | **0 secret / 0 variable** (API GitHub, noms uniquement) | 🔴 Bloqué |
+| Rôle Neon lecture seule | Non vérifié dans ce cycle | ⛔ Bloqué |
+| Récepteur Apps Script | Déploiement, propriété HMAC et déclencheur non vérifiés | ⛔ Bloqué |
+| Email réel | Aucune réception confirmée | ⛔ Bloqué |
+| Run planifié | Aucun premier rapport planifié confirmé | ⛔ Bloqué |
+| Endpoint `/api/health` | Code fusionné ; comportement non vérifié (`429` Bot Protection) | ⚪ Inconnu |
+| Tests locaux | 356 tests au dernier run connu (à reconfirmer dans ce cycle) | 🟢 Vert |
+
+**Conséquence :** la publication du code est faite, mais l'activation opérationnelle ne l'est pas. Le workflow actif ne peut pas envoyer de rapport tant que les secrets et le récepteur ne sont pas configurés.
 
 ---
 
 ## 1. Synthèse
+
+> **Lecture :** le tableau ci-dessous est l'état initial du 18/11/2026, conservé comme historique. Voir §0 pour l'état après fusion.
 
 | Domaine | État | Niveau |
 |---|---|---|
@@ -243,8 +267,8 @@
 
 ## 8. Automatisation du rapport quotidien — IMPLÉMENTÉE, ACTIVATION EN ATTENTE
 
-> ✅ Le code, les tests et les workflows existent dans le dépôt (voir §8.7).
-> ⚠️ **Aucun secret GitHub n'a été créé, aucun récepteur Apps Script n'a été déployé, aucun cron n'est actif et aucun email réel n'a été envoyé ou reçu.**
+> ✅ Le code, les tests et les workflows sont fusionnés sur `main` (voir §0 et §8.7).
+> ⚠️ **Au 21/11/2026 : 0 secret et 0 variable GitHub, récepteur Apps Script et déclencheur non vérifiés, cron actif mais non configuré, aucun email réel reçu.**
 > Le système reste **non opérationnel** jusqu'à la validation des critères du §8.6.
 
 ### 8.1 Architecture recommandée — « GitHub Actions + Apps Script »
@@ -332,9 +356,9 @@ Aucun de ces secrets ne doit apparaître dans le dépôt, dans les logs ou dans 
 
 Tant que 1–4 ne sont pas validés, **le système de rapport quotidien doit être considéré comme inexistant**.
 
-### 8.7 État d'implémentation au 20/11/2026
+### 8.7 État d'implémentation au 21/11/2026
 
-**Fichiers livrés sur la branche `feat/daily-monitoring-report` :**
+**Fichiers livrés sur `main` (PR #2, merge `754fd2a`) :**
 
 | Fichier | Rôle |
 |---|---|
@@ -346,26 +370,33 @@ Tant que 1–4 ne sont pas validés, **le système de rapport quotidien doit êt
 | `scripts/report/collectors/*.ts` | Site/PDF/perf (TLS expiré = CRITICAL, UA transparent), GitHub (CI liée à `ci.yml`, verdicts stricts), Vercel, UptimeRobot, Neon (rôle vérifié), Feedback |
 | `scripts/report/{status,render,assemble,sign,send,http,time,config,log,async,types}.ts` | Agrégation, rendu français HTML+Markdown, signature, livraison, timeouts/retries, lecture HTTP bornée, garde horaire, rédaction des logs |
 | `docs/monitoring/apps-script/Code.gs` | Récepteur Apps Script : HMAC, fenêtre ±5 min, anti-rejeu, clés `daily:`/`test:` validées, anti-doublon, dead-man `checkDailyReport`, rate-limit, `MailApp` |
-| `app/api/health/route.ts` + `lib/health.ts` | `SELECT 1` en lecture seule, 200/503, `Cache-Control: no-store`, rendu dynamique via `connection()` — **non déployé** |
-| `tests/monitoring/*.test.ts` | **329 tests** au total, dont les tests dédiés à la surveillance (signature, rejeu, doublon, dead-man, verdicts CI, permissions, isolement des secrets, lecture bornée, TLS expiré, rôle Neon, rédaction, Bot Protection, SQL en lecture seule, échappement) |
+| `app/api/health/route.ts` + `lib/health.ts` | `SELECT 1` en lecture seule, 200/503, `Cache-Control: no-store`, rendu dynamique via `connection()` — **comportement non vérifié** (`429` Bot Protection) |
+| `tests/monitoring/*.test.ts` | **356 tests** au dernier run local connu, dont les tests dédiés à la surveillance (signature, rejeu, doublon, dead-man, verdicts CI, permissions, isolement des secrets, lecture bornée, TLS expiré, rôle Neon, rédaction, Bot Protection, SQL en lecture seule, échappement) |
 | `docs/monitoring/{README.md,SETUP_AND_RECOVERY.md,DAILY_REPORT_SAMPLE.md}` | Mode d'emploi, activation/rotation/reprise, exemple réel de rapport |
 
 **Résultats de validation locale (20/11/2026) :**
 
-- `npm test` : **329 tests, 329 succès, 0 échec**.
+- `npm test` : **356 tests, 356 succès, 0 échec**.
 - `npm run lint` : succès, 0 avertissement.
 - `tsc --noEmit` : succès.
 - `npm run build` : succès ; `/api/health` est bien une route dynamique (`ƒ`), aucun accès base au build.
 - `node scripts/report/index.ts --dry-run` : rapport complet produit, statut **`BLOCKED`** honnête (jetons absents + challenge Bot Protection), artefacts `.report/` générés et ignorés par Git.
 
-**Ce qui reste bloqué / non fait :**
+**Résultats CI et déploiement (20/11/2026) :**
 
-1. Création des secrets GitHub (`GITHUB_TOKEN` est fourni par Actions ; restent `VERCEL_TOKEN`, `UPTIMEROBOT_API_KEY`, `NEON_READONLY_DATABASE_URL`, `NEON_API_KEY`, `REPORT_WEBHOOK_URL`, `REPORT_HMAC_SECRET`, et `REPORT_ADMIN_TOKEN` si la protection de branche doit être lue).
-2. Création du rôle PostgreSQL **lecture seule** sur Neon (le rôle propriétaire n'est jamais utilisé) et validation par la requête d'identité.
-3. Déploiement du récepteur Apps Script, report de son URL `/exec`, puis création du déclencheur quotidien `checkDailyReport`.
-4. Commit/push de la branche et fusion de la PR (un push sur `main` déclenche un déploiement Vercel de production).
-5. Activation du cron, puis **réception réelle** du premier email et du rapport planifié suivant.
-6. Déploiement optionnel de `/api/health`, soumis à approbation explicite.
+- PR #2, run `44756267802` sur `23a4759` : **succès**.
+- `main`, run `44756500929` sur `754fd2a` : **succès**.
+- Statut Vercel attaché à `754fd2a` : **`success`**.
+- Les sondes HTTP directes du site restent `429` (Bot Protection) ; cela ne prouve pas une indisponibilité.
+
+**Ce qui reste bloqué / non fait au 21/11/2026 :**
+
+1. **Secrets et variables GitHub : 0 / 0** (vérifié par API, noms uniquement). Le workflow actif ne peut pas envoyer de rapport.
+2. Création et vérification du rôle PostgreSQL **lecture seule** `mp_library_monitor` sur Neon (le rôle propriétaire n'est jamais utilisé).
+3. Déploiement du récepteur Apps Script, report de son URL `/exec`, propriété `REPORT_HMAC_SECRET` identique à GitHub, puis création du déclencheur quotidien `checkDailyReport` en `Africa/Casablanca`.
+4. Run manuel en mode `test` et **réception réelle** de l'email.
+5. Premier **run planifié** confirmé, sans doublon.
+6. Vérification du endpoint `/api/health` et décision sur une règle d'accès ou UptimeRobot, sans désactiver Bot Protection.
 
 **Garde-fou de statut :** une source absente n'est jamais présentée comme saine. Les statuts `OK / WARNING / CRITICAL / UNKNOWN / BLOCKED` distinguent respectivement le vérifié, l'anomalie confirmée, l'incident, l'incertitude et l'impossibilité de vérifier. Le statut global suit `CRITICAL > WARNING > BLOCKED > UNKNOWN > OK`.
 
@@ -388,14 +419,24 @@ Tant que 1–4 ne sont pas validés, **le système de rapport quotidien doit êt
 
 > Les collecteurs authentifiés externes (GitHub, Vercel, UptimeRobot, Neon) ne sont **pas validés de bout en bout** : aucun secret réel n'a été créé et aucun appel authentifié n'a été exécuté. Seuls les chemins non authentifiés, les tests locaux et les dry-runs ont été vérifiés.
 
+### 8.9 Corrections de la revue de monitoring (PR #2)
+
+| # | Correction | État |
+|---|---|---|
+| F-N4 | Vérification du propriétaire et des privilèges `INSERT`/`UPDATE`/`DELETE` sur `public.feedback` **et** `public.feedback_attempt` ; échec fermé si une valeur est illisible ; libellé exact des deux tables | Corrigé, testé, fusionné |
+| F-A13 | Alerte de configuration `MailApp` si `REPORT_HMAC_SECRET` est absent ou trop court ; clé `deadman:<date>` ; aucun marqueur `sent:daily:` ; réessai après échec d'envoi | Corrigé, testé, fusionné |
+| F-G3 | Dependabot reste `BLOCKED` avec des faits `null` lorsque l'API est illisible ; jamais `0` ni `OK` ; limitation `GITHUB_TOKEN` documentée | Corrigé, testé, fusionné |
+
 ---
 
 ## 9. Ce qui a été fait / n'a pas été fait
 
 **Fait :** lecture du dépôt local et de l'historique Git complet, `npm audit`, requêtes HTTP de lecture sur 8 routes, lecture du dashboard Vercel (projet, domaine, variables, firewall, bot protection), lecture du store Neon, tentative d'accès aux 3 autres consoles, rédaction de ce rapport.
 **Fait le 19/11/2026 :** implémentation complète du monitoring et du rapport quotidien (workflows, collecteurs, rendu, signature/HMAC, récepteur Apps Script, endpoint `/api/health`), `lint`, `tsc`, `build` et dry-run réel validés. Aucun secret créé, aucun déploiement, aucun email envoyé.
-**Fait le 20/11/2026 :** correction des constats F1–F11 de la revue indépendante (permissions/CI, isolement des secrets, lecture HTTP bornée, TLS, idempotence, rédaction, UA, rôle Neon, dead-man), **329 tests** au vert, `lint`, `tsc`, `build` et nouveau dry-run `BLOCKED` honnête. Aucun merge, aucun déploiement, aucun secret créé, aucun email réel.
+**Fait le 20/11/2026 :** correction des constats F1–F11 et des constats de monitoring F-N4/F-A13/F-G3, **356 tests** au vert, `lint`, `tsc`, `build` et dry-run `BLOCKED` honnête. PR #2 fusionnée dans `754fd2a` ; CI PR et `main` vertes ; statut de déploiement Vercel vert. Aucun secret créé, aucun email réel.
 
-**Non fait (volontairement) :** aucune écriture en base, aucun POST sur `/api/feedback`, aucun email, aucun déploiement, aucun commit/push, aucune modification de variable, aucun changement de plan, aucun secret lu ou affiché, aucun scan de vulnérabilité intrusif, aucun accès à `mp-library-b1hq`, aucun contournement de Bot Protection.
+**Fait le 21/11/2026 :** audit en lecture seule de l'état GitHub (0 secret, 0 variable), du merge et du workflow ; création d'une branche d'exécution dédiée ; réconciliation documentaire pour distinguer publication du code et activation opérationnelle. Aucun secret lu ou affiché, aucun déploiement, aucun email.
 
-**Fichiers créés :** `docs/monitoring/MP_LIBRARY_AUDIT_REPORT.md` (ce document), `docs/monitoring/apps-script/Code.gs`, `scripts/report/**`, `tests/monitoring/**`, `.github/workflows/{daily-report,ci}.yml`, `.github/dependabot.yml`, `app/api/health/route.ts`, `lib/health.ts` — **tous non commités**.
+**Non fait (volontairement) :** aucune écriture en base, aucun POST sur `/api/feedback`, aucun email, aucun déploiement manuel, aucune modification de variable ou de permission, aucun contournement de Bot Protection, aucun merge de la branche d'exécution.
+
+**Fichiers livrés :** `docs/monitoring/MP_LIBRARY_AUDIT_REPORT.md` (ce document), `docs/monitoring/apps-script/Code.gs`, `scripts/report/**`, `tests/monitoring/**`, `.github/workflows/{daily-report,ci}.yml`, `.github/dependabot.yml`, `app/api/health/route.ts`, `lib/health.ts` — **fusionnés dans `754fd2a`**. Les mises à jour documentaires et les fichiers `.mece/` de ce cycle restent sur la branche d'exécution, non fusionnés.
