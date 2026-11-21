@@ -4,13 +4,15 @@
 **Repository:** `RIAD08/mp-library`
 **Execution branch:** `exec/monitoring-activation`
 **Baseline:** `754fd2ae668f1e7cd7c065551693a8211efb8ff8` (PR #2 merged)
+**Wave 2 activation-preflight commit:** `b38645c90775f313b082305608971f67315d55e2`
 
 ## Decision
 
 | Question | Answer |
 |---|---|
 | Is the monitoring code published? | **Yes** — PR #2 merged in `754fd2a` |
-| Is the merged code validated? | **Yes** — 356 tests, lint, TypeScript, and build pass |
+| Is the merged code validated? | **Yes** — 380 tests, lint, TypeScript, and build pass |
+| Is an activation preflight available? | **Yes** — `b38645c`, read-only and fail-closed |
 | Is the documentation package ready for review? | **Yes** — draft PR #10 |
 | Is the documentation package merged? | **No** — deliberately held as draft |
 | Is monitoring operationally active? | **No** |
@@ -25,13 +27,31 @@ The code milestone is complete. Operational monitoring is not. No email delivery
 | `c2858f9fc6823cf461c8cc62a23385f4498c8136` | 4 documentation files + `.mece` plan and cell reports | Pushed to `exec/monitoring-activation`; draft PR #10 |
 | Final MECE report commit | `.mece/cells/40-publication-package/REPORT.md`, `.mece/cells/50-synthesis/REPORT.md`, `.mece/SYNTHESIS.md` | Documentation only |
 
-No application code, workflow, test, dependency, permission, database, or production setting was changed.
+Wave 1 changed no application code, workflow, test, dependency, permission, database, or production setting.
+
+## Wave 2 — activation preflight
+
+Wave 2 adds the missing safe verification step between "credentials created" and "workflow dispatched". It does not configure any external service.
+
+| Item | Result |
+|---|---|
+| Commit | `b38645c90775f313b082305608971f67315d55e2` |
+| Scope | 9 files: new preflight + 24 tests + docs/plan/cell reports |
+| Application behaviour | unchanged; no API, workflow, permission, database, or deployment change |
+| New dependency | none |
+| Preflight offline | presence and shape checks only; never prints a value |
+| Preflight live | reuses the constant `SELECT` statements; fails closed on a non-read-only role |
+| CI | run `44900545521`: **success** |
+| PR #10 head | `b38645c`, draft, mergeable/clean |
+
+The new command is `npm run report:preflight -- [--live] [--json]`. It exits `0` only when every required credential is present and well-formed; with `--live`, it also requires the Neon role identity probe to prove SELECT-only access. Tests assert that five distinctive fake credentials never appear in text or JSON output.
 
 ## Verification evidence
 
 | Check | Result |
 |---|---|
-| `npm test` | 356 / 356 pass, 0 fail, 71 suites |
+| `npm test` | 380 / 380 pass, 0 fail, 77 suites |
+| Preflight tests | 24 / 24 pass, 6 suites |
 | `npm run lint` | exit 0 |
 | `tsc --noEmit` | exit 0 |
 | `npm run build` | exit 0; 13 routes; `/api/health` dynamic |
@@ -39,7 +59,7 @@ No application code, workflow, test, dependency, permission, database, or produc
 | Secret-like pattern scan of the diff | none |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `npm audit` (full) | 7 moderate, development-only `typescript-eslint`/`minimatch` chain |
-| PR #10 CI at `c2858f9` | run `44879757407`: **success** |
+| PR #10 CI at `b38645c` | run `44900545521`: **success** |
 | Local `main` | unchanged at `610b50a`; execution branch is based on `origin/main` |
 
 The full-audit findings are development-only and are already represented by the open Dependabot alert for `minimatch` (medium, development scope). No automatic `npm audit fix` was run because it would change dependency resolution outside this documentation package.
@@ -51,8 +71,8 @@ The full-audit findings are development-only and are already represented by the 
 - Draft: **yes**
 - Mergeable: **yes / clean**
 - Base: `754fd2a` (`main`)
-- Head at first CI validation: `c2858f9`
-- CI: **success** (`44879757407`)
+- Head: `b38645c` (wave 2 preflight)
+- CI: **success** (`44900545521`); earlier wave-1 commits `c2858f9` and `9c3e8f6` also passed
 
 The PR must remain draft and unmerged until the external gate below is satisfied and reviewed. Merging documentation is not the same as activating monitoring, but it is still a production push and is therefore held behind the same authorization gate.
 
@@ -151,6 +171,16 @@ FROM mp_library_monitor;
 
 Then store the connection string directly as GitHub secret `NEON_READONLY_DATABASE_URL`.
 
+### 5. Verify with the preflight (no `psql` required)
+
+Export the connection string in a private terminal and run:
+
+```powershell
+npm run report:preflight -- --live
+```
+
+Expected: `[OK] Neon — rôle vérifié en direct`, `[OK] Neon — SELECT 1 en direct`, and `Résultat : PRÊT`. The probe checks superuser, CREATEDB/CREATEROLE, table ownership, and INSERT/UPDATE/DELETE on `feedback` and `feedback_attempt`. It never prints the URL. A `BLOCKED` result means do not continue the activation.
+
 ## Remaining owner actions, in order
 
 1. **Neon** — create/verify `mp_library_monitor` as above and store `NEON_READONLY_DATABASE_URL`.
@@ -158,9 +188,10 @@ Then store the connection string directly as GitHub secret `NEON_READONLY_DATABA
 3. **Apps Script** — deploy `docs/monitoring/apps-script/Code.gs`, set `REPORT_HMAC_SECRET` and `REPORT_TO_EMAIL`, authorize `MailApp`, create the daily `checkDailyReport` trigger in `Africa/Casablanca`, and store the `/exec` URL as `REPORT_WEBHOOK_URL`.
 4. **Vercel / UptimeRobot** — create a Viewer token and a read-only UptimeRobot key; store them as `VERCEL_TOKEN` and `UPTIMEROBOT_API_KEY`.
 5. **GitHub** — add the secrets/variables listed in `SETUP_AND_RECOVERY.md` §8. Do not add `administration: read` to the workflow.
-6. **Test delivery** — run `workflow_dispatch` in `test` mode; confirm one real email and the `sent:test:<date>:<run>` marker.
-7. **Scheduled delivery** — confirm the next 07:00 `Africa/Casablanca` run and one email without duplicate.
-8. **Final review** — verify the external evidence, then decide whether to merge PR #10 and whether to enable `/api/health` monitoring.
+6. **Preflight gate** — run `npm run report:preflight -- --live`; require exit `0` and `Résultat : PRÊT` before any workflow dispatch.
+7. **Test delivery** — run `workflow_dispatch` in `test` mode; confirm one real email and the `sent:test:<date>:<run>` marker.
+8. **Scheduled delivery** — confirm the next 07:00 `Africa/Casablanca` run and one email without duplicate.
+9. **Final review** — verify the external evidence, then decide whether to merge PR #10 and whether to enable `/api/health` monitoring.
 
 ## Immediate operational note
 
@@ -168,10 +199,11 @@ The daily workflow is active with **0 secrets and 0 variables**. Its next schedu
 
 ## Security statement
 
-No secret value was read, printed, committed, or transmitted. No credential was invented. No database write, permission change, deployment, or Bot Protection bypass was performed. The untracked file `error'` remains untouched.
+No real secret value was read, printed, committed, or transmitted. The preflight tests use fake fixtures only. No credential was invented. No database write, permission change, deployment, or Bot Protection bypass was performed. The untracked file `error'` remains untouched.
 
 ## Publication report
 
 **Code publication:** complete and deployed (`754fd2a`).
-**Documentation publication:** prepared in draft PR #10; CI green on the first commit; not merged.
-**Operational activation:** **not approved**. The next safe step is the Neon read-only role verification above.
+**Documentation publication:** prepared in draft PR #10; CI green; not merged.
+**Activation preflight:** published to `exec/monitoring-activation` in `b38645c`; CI `44900545521` green; not merged.
+**Operational activation:** **not approved**. The next safe step is the Neon read-only role verification and `npm run report:preflight -- --live` gate above.
