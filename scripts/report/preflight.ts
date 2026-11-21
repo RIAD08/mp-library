@@ -93,11 +93,25 @@ function emailLooksValid(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
+/**
+ * Documentation and UI often contain copy-paste placeholders. They must never
+ * count as configured credentials, even when they are long enough to satisfy a
+ * length check.
+ */
+function looksLikePlaceholder(value: string): boolean {
+  const normalized = value.trim().toLowerCase();
+  if (normalized.includes("<") || normalized.includes(">")) return true;
+  return /^(changeme|change-me|placeholder|example|your[-_ ].+|replace[-_ ].+|todo)$/.test(normalized);
+}
+
 function databaseCheck(env: Env): PreflightCheck {
   const id = "neon-readonly-url";
   const label = "Neon — chaîne lecture seule";
   const value = read(env, "NEON_READONLY_DATABASE_URL");
   if (!value) return missing(id, label, "NEON_READONLY_DATABASE_URL");
+  if (looksLikePlaceholder(value)) {
+    return check(id, label, "BLOCKED", "La chaîne contient encore une valeur d'exemple non remplacée.");
+  }
 
   const url = parsePostgresUrl(value);
   if (!url) {
@@ -129,6 +143,15 @@ function databaseCheck(env: Env): PreflightCheck {
   }
   if (!url.password) {
     return check(id, label, "BLOCKED", "La chaîne ne contient pas de mot de passe.");
+  }
+  let password = url.password;
+  try {
+    password = decodeURIComponent(url.password);
+  } catch {
+    // Keep the raw form for the placeholder check.
+  }
+  if (looksLikePlaceholder(password)) {
+    return check(id, label, "BLOCKED", "Le mot de passe est encore une valeur d'exemple non remplacée.");
   }
   if (!url.hostname) {
     return check(id, label, "BLOCKED", "La chaîne ne contient pas d'hôte.");
@@ -189,6 +212,9 @@ function hmacCheck(env: Env): PreflightCheck {
   const label = "Secret HMAC partagé";
   const value = read(env, "REPORT_HMAC_SECRET");
   if (!value) return missing(id, label, "REPORT_HMAC_SECRET");
+  if (looksLikePlaceholder(value)) {
+    return check(id, label, "BLOCKED", "Valeur d'exemple non remplacée.");
+  }
 
   if (!isValidSecret(value)) {
     return check(id, label, "BLOCKED", "Secret trop court : 32 caractères minimum.");
@@ -210,6 +236,9 @@ function selfTestCheck(env: Env): PreflightCheck {
   const secret = read(env, "REPORT_HMAC_SECRET");
   if (!secret) {
     return check(id, label, "MISSING", "Impossible sans REPORT_HMAC_SECRET.", true);
+  }
+  if (looksLikePlaceholder(secret)) {
+    return check(id, label, "BLOCKED", "Valeur d'exemple non remplacée.", true);
   }
   if (!isValidSecret(secret)) {
     return check(id, label, "BLOCKED", "Impossible avec un secret trop court.", true);
@@ -249,18 +278,22 @@ export function evaluatePreflight(env: Env): PreflightResult {
   checks.push(
     !vercel
       ? missing("vercel-token", "Vercel — jeton Viewer", "VERCEL_TOKEN")
-      : looksLikeToken(vercel)
-        ? check("vercel-token", "Vercel — jeton Viewer", "OK", "Jeton présent (valeur non affichée).")
-        : check("vercel-token", "Vercel — jeton Viewer", "BLOCKED", "Jeton présent mais invalide (espace ou trop court)."),
+      : looksLikePlaceholder(vercel)
+        ? check("vercel-token", "Vercel — jeton Viewer", "BLOCKED", "Valeur d'exemple non remplacée.")
+        : looksLikeToken(vercel)
+          ? check("vercel-token", "Vercel — jeton Viewer", "OK", "Jeton présent (valeur non affichée).")
+          : check("vercel-token", "Vercel — jeton Viewer", "BLOCKED", "Jeton présent mais invalide (espace ou trop court)."),
   );
 
   const uptime = read(env, "UPTIMEROBOT_API_KEY", "UPTIME_ROBOT_API_KEY");
   checks.push(
     !uptime
       ? missing("uptimerobot-key", "UptimeRobot — clé lecture seule", "UPTIMEROBOT_API_KEY")
-      : looksLikeToken(uptime)
-        ? check("uptimerobot-key", "UptimeRobot — clé lecture seule", "OK", "Clé présente (valeur non affichée).")
-        : check("uptimerobot-key", "UptimeRobot — clé lecture seule", "BLOCKED", "Clé présente mais invalide (espace ou trop courte)."),
+      : looksLikePlaceholder(uptime)
+        ? check("uptimerobot-key", "UptimeRobot — clé lecture seule", "BLOCKED", "Valeur d'exemple non remplacée.")
+        : looksLikeToken(uptime)
+          ? check("uptimerobot-key", "UptimeRobot — clé lecture seule", "OK", "Clé présente (valeur non affichée).")
+          : check("uptimerobot-key", "UptimeRobot — clé lecture seule", "BLOCKED", "Clé présente mais invalide (espace ou trop courte)."),
   );
 
   checks.push(databaseCheck(env));
@@ -275,7 +308,15 @@ export function evaluatePreflight(env: Env): PreflightResult {
           "NEON_API_KEY absente : disponibilité et fenêtre PITR non vérifiables. Recommandé, non bloquant.",
           false,
         )
-      : check("neon-api-key", "Neon — clé API (PITR)", "OK", "Clé API présente (valeur non affichée).", false),
+      : looksLikePlaceholder(neonApi)
+        ? check(
+            "neon-api-key",
+            "Neon — clé API (PITR)",
+            "WARNING",
+            "Valeur d'exemple non remplacée : disponibilité et PITR non vérifiables. Recommandé, non bloquant.",
+            false,
+          )
+        : check("neon-api-key", "Neon — clé API (PITR)", "OK", "Clé API présente (valeur non affichée).", false),
   );
 
   checks.push(webhookCheck(env));

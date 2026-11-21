@@ -191,6 +191,38 @@ describe("préflight : webhook et HMAC", () => {
   });
 });
 
+describe("préflight : valeurs d'exemple", () => {
+  test("refuse un jeton Vercel d'exemple", () => {
+    const result = evaluatePreflight(readyEnv({ VERCEL_TOKEN: "<VERCEL_TOKEN>" }));
+    assert.equal(find(result, "vercel-token").status, "BLOCKED");
+    assert.equal(result.ready, false);
+  });
+
+  test("refuse une clé UptimeRobot d'exemple", () => {
+    const result = evaluatePreflight(readyEnv({ UPTIMEROBOT_API_KEY: "your-uptime-key" }));
+    assert.equal(find(result, "uptimerobot-key").status, "BLOCKED");
+  });
+
+  test("refuse un mot de passe de base d'exemple", () => {
+    const result = evaluatePreflight(
+      readyEnv({
+        NEON_READONLY_DATABASE_URL:
+          "postgresql://mp_library_monitor:<password>@ep-example.neon.tech/neondb?sslmode=require",
+      }),
+    );
+    assert.equal(find(result, "neon-readonly-url").status, "BLOCKED");
+  });
+
+  test("refuse un secret HMAC d'exemple", () => {
+    const result = evaluatePreflight(
+      readyEnv({ REPORT_HMAC_SECRET: "<REPORT_HMAC_SECRET_REPLACE_WITH_64_HEX>" }),
+    );
+    assert.equal(find(result, "report-hmac-secret").status, "BLOCKED");
+    assert.equal(find(result, "hmac-selftest").status, "BLOCKED");
+    assert.equal(result.ready, false);
+  });
+});
+
 describe("préflight : aucun secret dans la sortie", () => {
   test("le rendu texte ne contient aucune valeur sensible", () => {
     const result = evaluatePreflight(readyEnv());
