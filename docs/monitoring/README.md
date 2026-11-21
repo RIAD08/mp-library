@@ -2,8 +2,8 @@
 
 Système de surveillance quotidienne de MP Library : collecte en **lecture seule**, rapport en français, envoi signé vers Google Apps Script, puis email à `hourmatriad07@gmail.com` via `MailApp`.
 
-> **État actuel : implémenté et testé, non encore activé.**
-> Aucun secret GitHub n'a été créé, le récepteur Apps Script n'est pas déployé, le cron n'est pas actif et aucun email réel n'a été reçu. Voir [SETUP_AND_RECOVERY.md](./SETUP_AND_RECOVERY.md) pour l'activation.
+> **État actuel : implémenté, testé et fusionné sur `main` ; activation non terminée.**
+> Le code est dans le merge `754fd2a` (PR #2). Au 21/11/2026, l'API GitHub indique **0 secret** et **0 variable** de dépôt : le cron est actif mais échoue avant l'envoi. Le rôle Neon n'est pas vérifié, le récepteur Apps Script et son déclencheur ne sont pas vérifiés, et aucune réception d'email réel ni run planifié ne sont confirmés. Voir [SETUP_AND_RECOVERY.md](./SETUP_AND_RECOVERY.md) pour l'activation.
 
 ---
 
@@ -33,6 +33,8 @@ Système de surveillance quotidienne de MP Library : collecte en **lecture seule
 - Garde d'exécution : le script n'envoie que si l'heure locale `Africa/Casablanca` vaut **07**.
 - Anti-doublon : une seule clé par date (`2026-11-19`), vérifiée définitivement côté Apps Script via `PropertiesService`.
 - Un run manuel `workflow_dispatch` en mode `test` utilise une clé distincte : il ne consomme pas l'emplacement du rapport quotidien.
+
+> **État au 21/11/2026 :** le workflow est actif sur `main`, mais les secrets et variables nécessaires sont absents (0/0). Les runs planifiés échouent donc avant l'envoi tant que l'activation n'est pas terminée. Le cron ne doit pas être considéré comme une surveillance opérationnelle.
 
 Le Maroc est passé de `UTC+0` à `UTC+1` et inversement selon les périodes ; le couple « double cron + garde + anti-doublon » garantit **au plus un email par jour**, à l'heure locale attendue. Le détail et la procédure de vérification figurent dans [SETUP_AND_RECOVERY.md](./SETUP_AND_RECOVERY.md#4-planification-et-fuseau-horaire).
 
@@ -94,7 +96,7 @@ scripts/report/
   time.ts         heure locale, garde 07:00, clé d'idempotence
   collectors/     website, github, vercel, uptimerobot, neon, feedback
 docs/monitoring/apps-script/Code.gs  récepteur Apps Script (HMAC, anti-rejeu, anti-doublon)
-app/api/health/route.ts              endpoint de santé (non déployé)
+app/api/health/route.ts              endpoint de santé (déploiement non vérifié ; sonde 429 Bot Protection)
 lib/health.ts                        évaluation testable de la sonde
 tests/monitoring/                    tests dédiés
 ```
@@ -173,7 +175,7 @@ Détail des risques et des rotations : [SETUP_AND_RECOVERY.md](./SETUP_AND_RECOV
 ## 9. Tests
 
 ```bash
-npm test          # 296 tests
+npm test          # 356 tests (dernier compte connu)
 npm run lint
 npx tsc --noEmit
 npm run build
