@@ -5,6 +5,7 @@
 **Execution branch:** `exec/monitoring-activation`
 **Baseline:** `754fd2ae668f1e7cd7c065551693a8211efb8ff8` (PR #2 merged)
 **Wave 2 activation-preflight commit:** `b38645c90775f313b082305608971f67315d55e2`, hardened in `1a18bc7`
+**Publication merge:** `e159fba1677c250f09b08ddf5ca2cfbe89e24ee7` (PR #10)
 
 ## Decision
 
@@ -13,8 +14,9 @@
 | Is the monitoring code published? | **Yes** — PR #2 merged in `754fd2a` |
 | Is the merged code validated? | **Yes** — 384 tests, lint, TypeScript, and build pass |
 | Is an activation preflight available? | **Yes** — `b38645c`, read-only and fail-closed |
-| Is the documentation package ready for review? | **Yes** — draft PR #10 |
-| Is the documentation package merged? | **No** — deliberately held as draft |
+| Is the documentation package ready for review? | **Yes** — PR #10, merged |
+| Is the documentation package merged? | **Yes** — merge `e159fba` |
+| Is official publication complete? | **Yes** — merge, main CI, Vercel deployment, and production verified |
 | Is monitoring operationally active? | **No** |
 | Is production activation approved? | **NO-GO** — external configuration and delivery evidence are missing |
 
@@ -64,17 +66,21 @@ The new command is `npm run report:preflight -- [--live] [--json]`. It exits `0`
 
 The full-audit findings are development-only and are already represented by the open Dependabot alert for `minimatch` (medium, development scope). No automatic `npm audit fix` was run because it would change dependency resolution outside this documentation package.
 
-## Draft PR #10
+## Merged PR #10
 
 - URL: https://github.com/RIAD08/mp-library/pull/10
-- State: **open**
-- Draft: **yes**
-- Mergeable: **yes / clean**
+- State: **merged**
+- Merged at: 2026-11-21T12:05:00Z
+- Head: `082870d` (wave 2 preflight + placeholder hardening + final evidence)
+- Merge commit: `e159fba1677c250f09b08ddf5ca2cfbe89e24ee7`
 - Base: `754fd2a` (`main`)
-- Head: `1a18bc7` (wave 2 preflight + placeholder hardening)
-- CI: **success** (`44901833934`); earlier commits `b38645c`, `da8a112`, `9c3e8f6`, and `c2858f9` also passed
+- Method: normal merge commit; no force push or history rewrite
+- CI on head: **success** (`44901977709`)
+- CI on merge: **success** (`44902133962`)
+- Vercel for merge: `Vercel - mp-library=success`, `Vercel - mp-library-b1hq=success`
+- Production: homepage, maths page, and `/api/health` (`{"status":"ok"}`) verified after merge
 
-The PR must remain draft and unmerged until the external gate below is satisfied and reviewed. Merging documentation is not the same as activating monitoring, but it is still a production push and is therefore held behind the same authorization gate.
+Official publication is complete. Operational monitoring is still blocked by external credentials; merging the documentation and preflight did not activate it.
 
 ## External readiness
 
@@ -191,7 +197,7 @@ Expected: `[OK] Neon — rôle vérifié en direct`, `[OK] Neon — SELECT 1 en 
 6. **Preflight gate** — run `npm run report:preflight -- --live`; require exit `0` and `Résultat : PRÊT` before any workflow dispatch.
 7. **Test delivery** — run `workflow_dispatch` in `test` mode; confirm one real email and the `sent:test:<date>:<run>` marker.
 8. **Scheduled delivery** — confirm the next 07:00 `Africa/Casablanca` run and one email without duplicate.
-9. **Final review** — verify the external evidence, then decide whether to merge PR #10 and whether to enable `/api/health` monitoring.
+9. **Final review** — verify the external evidence, then enable `/api/health` monitoring once the read-only role is configured.
 
 ## Immediate operational note
 
@@ -204,6 +210,7 @@ No real secret value was read, printed, committed, or transmitted. The preflight
 ## Publication report
 
 **Code publication:** complete and deployed (`754fd2a`).
-**Documentation publication:** prepared in draft PR #10; CI green; not merged.
-**Activation preflight:** published to `exec/monitoring-activation` in `b38645c`; CI `44900545521` green; not merged.
+**Documentation publication:** merged in PR #10 (`e159fba`); main CI `44902133962` green.
+**Activation preflight:** published in `b38645c`, hardened in `1a18bc7`, merged in `e159fba`; CI green.
+**Production deployment:** Vercel succeeded for `e159fba`; homepage, maths page, and `/api/health` verified.
 **Operational activation:** **not approved**. The next safe step is the Neon read-only role verification and `npm run report:preflight -- --live` gate above.
