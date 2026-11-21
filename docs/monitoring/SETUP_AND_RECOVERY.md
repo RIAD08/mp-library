@@ -38,9 +38,10 @@ Actions **interdites** sans nouvelle instruction explicite :
 5. [ ] Déployer le récepteur Apps Script et renseigner ses propriétés (§7).
 6. [ ] Ajouter les secrets GitHub (§8).
 7. [x] Pousser la branche et vérifier la CI (§9) — fait le 20/11/2026 ; runs PR `44756267802` et `main` `44756500929` verts.
-8. [ ] Lancer un rapport **mode test** et vérifier la réception (§9).
-9. [x] Fusionner et activer le cron (§10) — fait le 20/11/2026 ; **la vérification du premier rapport planifié reste ouverte**.
-10. [ ] (Optionnel) vérifier le déploiement de `/api/health` après approbation (§12).
+8. [ ] Exécuter le préflight local `npm run report:preflight -- --live` et obtenir « PRÊT » (§9.0).
+9. [ ] Lancer un rapport **mode test** et vérifier la réception (§9.1).
+10. [x] Fusionner et activer le cron (§10) — fait le 20/11/2026 ; **la vérification du premier rapport planifié reste ouverte**.
+11. [ ] (Optionnel) vérifier le déploiement de `/api/health` après approbation (§12).
 
 ---
 
@@ -267,6 +268,31 @@ gh secret set REPORT_ADMIN_TOKEN --repo RIAD08/mp-library
 ---
 
 ## 9. Validation avant activation
+
+### 9.0 Préflight local (aucun envoi, aucun secret affiché)
+
+Avant de lancer le moindre rapport, valider la configuration avec le préflight :
+
+```bash
+# Depuis un terminal privé, avec les valeurs exportées dans l'environnement.
+npm run report:preflight            # contrôles hors ligne : présence et forme
+npm run report:preflight -- --live  # + sonde Neon en SELECT seul (rôle vérifié)
+npm run report:preflight -- --json  # sortie machine, sans aucun secret
+```
+
+Le préflight :
+
+- ne lit que la **présence** et la **forme** des variables, jamais leur valeur ;
+- vérifie que la chaîne Neon utilise un rôle dédié (refuse `postgres` et tout rôle `*_owner`), qu'un mot de passe est présent et que `sslmode=require` est explicite ;
+- vérifie que le webhook est en HTTPS et se termine par `/exec` (refuse `/dev`) ;
+- exige un secret HMAC d'au moins 32 caractères et teste un aller-retour signature/vérification ;
+- avec `--live`, exécute la même requête d'identité que le rapport et bloque si le rôle n'est pas prouvé strictement en lecture seule.
+
+Codes de sortie : `0` prêt (les avertissements sont acceptés), `2` non prêt, `1` erreur interne. Aucune valeur sensible n'est écrite dans la sortie.
+
+> Le préflight local ne remplace pas le run `test` : il ne prouve pas que le récepteur Apps Script accepte la signature, ni que l'email arrive. Il élimine les erreurs de configuration avant de consommer un run.
+
+### 9.1 Run de test
 
 1. Le code de monitoring est déjà fusionné sur `main` (PR #2). Toute modification ultérieure passe par une branche dédiée et une PR.
 2. Vérifier que **CI** passe : lint, `tsc`, la suite de tests, build.

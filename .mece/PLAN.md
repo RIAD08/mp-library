@@ -4,7 +4,7 @@
 **Execution branch:** `exec/monitoring-activation`
 **Baseline:** `754fd2ae668f1e7cd7c065551693a8211efb8ff8` (`origin/main`, PR #2 merged)
 **Plan date:** 2026-11-21
-**Status:** planning complete; execution starts with cell 00.
+**Status:** wave 1 complete; wave 2 (operational activation) in progress.
 
 ## Objective
 
@@ -78,3 +78,44 @@ Cell reports are written under `.mece/cells/<cell>/REPORT.md` and must include:
 - the next safe action.
 
 The final decision and owner instructions belong in `.mece/SYNTHESIS.md`.
+
+---
+
+# Wave 2 — operational activation
+
+**Plan date:** 2026-11-21
+**Status:** wave defined; execution starts with cell 60.
+**Baseline:** `9c3e8f61eb0d74a4998a6ce4f13066fa79cf5d38` on `exec/monitoring-activation`.
+
+## Objective
+
+Reduce the distance between the merged monitoring code and a verified operational report without inventing credentials or claiming external actions. This wave adds a read-only preflight that the owner can run before dispatching the workflow, records the exact human steps, and re-validates the branch. It does **not** create external resources and does **not** merge to `main`.
+
+## Wave 2 cell map
+
+| Cell | Scope | Owned files / outputs | Depends on | Exit gate |
+|---|---|---|---|---|
+| `60-activation-baseline` | Re-verify branch, PR #10, secrets/variables, workflow runs, and local credential/tool presence | `.mece/cells/60-activation-baseline/REPORT.md` | wave 1 | Every claim is backed by current evidence; no secret value read or printed |
+| `70-activation-preflight` | Add a read-only preflight for credential presence/shape and the live Neon role probe; document it | `scripts/report/preflight.ts`, `tests/monitoring/preflight.test.ts`, `package.json`, `docs/monitoring/SETUP_AND_RECOVERY.md`, `.mece/cells/70-activation-preflight/REPORT.md` | `60-activation-baseline` | Preflight fails closed, never prints a value, and is covered by tests; documentation matches behavior |
+| `80-owner-handoff` | Record the exact human steps, prerequisites, and verification evidence still required | `.mece/cells/80-owner-handoff/REPORT.md` | `70-activation-preflight` | Each blocked dependency has one owner action and one observable proof |
+| `90-activation-validation` | Run tests, lint, TypeScript, build, audit, whitespace, and secret scans on the exact commit | `.mece/cells/90-activation-validation/REPORT.md` | `70-activation-preflight` | All required checks pass; no secret or unintended file in the diff |
+| `95-activation-synthesis` | Update the decision, commit, push, refresh PR #10, and record CI | `.mece/cells/95-activation-synthesis/REPORT.md`, `.mece/SYNTHESIS.md` | `80-owner-handoff`, `90-activation-validation` | PR #10 reflects the wave; merge remains withheld while activation is blocked |
+
+## Wave 2 file ownership (non-overlap)
+
+| File / area | Owner cell |
+|---|---|
+| `.mece/cells/60-activation-baseline/**` | `60-activation-baseline` |
+| `scripts/report/preflight.ts`, `tests/monitoring/preflight.test.ts`, `package.json`, `docs/monitoring/SETUP_AND_RECOVERY.md` | `70-activation-preflight` |
+| `.mece/cells/80-owner-handoff/**` | `80-owner-handoff` |
+| `.mece/cells/90-activation-validation/**` | `90-activation-validation` |
+| `.mece/cells/95-activation-synthesis/**`, `.mece/SYNTHESIS.md` | `95-activation-synthesis` |
+| `.mece/PLAN.md` | planning (this document) |
+
+## Wave 2 rules
+
+- The preflight must never print, log, or persist a credential value.
+- The live probe may only execute the existing constant `SELECT` statements.
+- No workflow, permission, database, Vercel, Apps Script, or UptimeRobot setting may be changed by this wave.
+- The untracked file `error'` stays untouched and unstaged.
+- A blocked external dependency is recorded as blocked; it is never described as configured.
