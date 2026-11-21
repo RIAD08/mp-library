@@ -4,14 +4,14 @@
 **Repository:** `RIAD08/mp-library`
 **Execution branch:** `exec/monitoring-activation`
 **Baseline:** `754fd2ae668f1e7cd7c065551693a8211efb8ff8` (PR #2 merged)
-**Wave 2 activation-preflight commit:** `b38645c90775f313b082305608971f67315d55e2`
+**Wave 2 activation-preflight commit:** `b38645c90775f313b082305608971f67315d55e2`, hardened in `1a18bc7`
 
 ## Decision
 
 | Question | Answer |
 |---|---|
 | Is the monitoring code published? | **Yes** — PR #2 merged in `754fd2a` |
-| Is the merged code validated? | **Yes** — 380 tests, lint, TypeScript, and build pass |
+| Is the merged code validated? | **Yes** — 384 tests, lint, TypeScript, and build pass |
 | Is an activation preflight available? | **Yes** — `b38645c`, read-only and fail-closed |
 | Is the documentation package ready for review? | **Yes** — draft PR #10 |
 | Is the documentation package merged? | **No** — deliberately held as draft |
@@ -35,14 +35,14 @@ Wave 2 adds the missing safe verification step between "credentials created" and
 
 | Item | Result |
 |---|---|
-| Commit | `b38645c90775f313b082305608971f67315d55e2` |
-| Scope | 9 files: new preflight + 24 tests + docs/plan/cell reports |
+| Commit | `b38645c90775f313b082305608971f67315d55e2`, hardened in `1a18bc7` |
+| Scope | 9 files: new preflight + 28 tests + docs/plan/cell reports |
 | Application behaviour | unchanged; no API, workflow, permission, database, or deployment change |
 | New dependency | none |
-| Preflight offline | presence and shape checks only; never prints a value |
+| Preflight offline | presence and shape checks only; rejects placeholders; never prints a value |
 | Preflight live | reuses the constant `SELECT` statements; fails closed on a non-read-only role |
-| CI | run `44900545521`: **success** |
-| PR #10 head | `b38645c`, draft, mergeable/clean |
+| CI | `b38645c`: `44900545521`; `1a18bc7`: `44901833934` — both **success** |
+| PR #10 head | `1a18bc7`, draft, mergeable/clean |
 
 The new command is `npm run report:preflight -- [--live] [--json]`. It exits `0` only when every required credential is present and well-formed; with `--live`, it also requires the Neon role identity probe to prove SELECT-only access. Tests assert that five distinctive fake credentials never appear in text or JSON output.
 
@@ -50,16 +50,16 @@ The new command is `npm run report:preflight -- [--live] [--json]`. It exits `0`
 
 | Check | Result |
 |---|---|
-| `npm test` | 380 / 380 pass, 0 fail, 77 suites |
-| Preflight tests | 24 / 24 pass, 6 suites |
+| `npm test` | 384 / 384 pass, 0 fail, 78 suites |
+| Preflight tests | 28 / 28 pass, 7 suites |
 | `npm run lint` | exit 0 |
 | `tsc --noEmit` | exit 0 |
 | `npm run build` | exit 0; 13 routes; `/api/health` dynamic |
 | `git diff --check` | exit 0 |
-| Secret-like pattern scan of the diff | none |
+| Secret-like pattern scan of the diff | only deliberate fake fixtures in existing tests |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 | `npm audit` (full) | 7 moderate, development-only `typescript-eslint`/`minimatch` chain |
-| PR #10 CI at `b38645c` | run `44900545521`: **success** |
+| PR #10 CI at `b38645c` / `da8a112` / `1a18bc7` | `44900545521` / `44900694813` / `44901833934`: **success** |
 | Local `main` | unchanged at `610b50a`; execution branch is based on `origin/main` |
 
 The full-audit findings are development-only and are already represented by the open Dependabot alert for `minimatch` (medium, development scope). No automatic `npm audit fix` was run because it would change dependency resolution outside this documentation package.
@@ -71,8 +71,8 @@ The full-audit findings are development-only and are already represented by the 
 - Draft: **yes**
 - Mergeable: **yes / clean**
 - Base: `754fd2a` (`main`)
-- Head: `b38645c` (wave 2 preflight)
-- CI: **success** (`44900545521`); earlier wave-1 commits `c2858f9` and `9c3e8f6` also passed
+- Head: `1a18bc7` (wave 2 preflight + placeholder hardening)
+- CI: **success** (`44901833934`); earlier commits `b38645c`, `da8a112`, `9c3e8f6`, and `c2858f9` also passed
 
 The PR must remain draft and unmerged until the external gate below is satisfied and reviewed. Merging documentation is not the same as activating monitoring, but it is still a production push and is therefore held behind the same authorization gate.
 
