@@ -58,7 +58,7 @@ The new command is `npm run report:preflight -- [--live] [--json]`. It exits `0`
 | Preflight tests | 28 / 28 pass, 7 suites |
 | `npm run lint` | exit 0 |
 | `tsc --noEmit` | exit 0 |
-| `npm run build` | exit 0; 13 routes; `/api/health` dynamic |
+| `npm run build` | exit 0; 11 app routes in the route table; 13 static pages generated; `/api/health` dynamic |
 | `git diff --check` | exit 0 |
 | Secret-like pattern scan of the diff | only deliberate fake fixtures in existing tests |
 | `npm audit --omit=dev` | 0 vulnerabilities |

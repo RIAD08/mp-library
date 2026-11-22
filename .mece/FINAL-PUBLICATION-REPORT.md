@@ -88,7 +88,7 @@ No application, API, workflow, permission, database, or production setting was c
 | Security subset | sign + apps-script + neon + guardrails | **98/98 pass**, 15 suites |
 | Lint | `npm.cmd run lint` | exit `0` |
 | TypeScript | `tsc --noEmit` | exit `0` |
-| Build | `npm.cmd run build` | exit `0`; 13 routes; `/api/health` dynamic |
+| Build | `npm.cmd run build` | exit `0`; 11 app routes in the route table; 13 static pages generated; `/api/health` dynamic |
 | Dry-run report | `node scripts/report/index.ts --dry-run` | exit `0`; status `BLOCKED`; 8 sections / 25 checks; no delivery |
 
 ## 6. Security audit
