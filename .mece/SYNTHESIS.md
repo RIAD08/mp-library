@@ -6,6 +6,7 @@
 **Baseline:** `754fd2ae668f1e7cd7c065551693a8211efb8ff8` (PR #2 merged)
 **Wave 2 activation-preflight commit:** `b38645c90775f313b082305608971f67315d55e2`, hardened in `1a18bc7`
 **Publication merge:** `e159fba1677c250f09b08ddf5ca2cfbe89e24ee7` (PR #10)
+**Post-merge record merge:** `251c24617bdb07a1185018f9d2b8dbbda7c22895` (PR #11)
 
 ## Decision
 
@@ -17,10 +18,11 @@
 | Is the documentation package ready for review? | **Yes** — PR #10, merged |
 | Is the documentation package merged? | **Yes** — merge `e159fba` |
 | Is official publication complete? | **Yes** — merge, main CI, Vercel deployment, and production verified |
+| Is scheduled delivery verified? | **No** — one off-slot run skipped; no `06:00Z`/`07:00Z` run on 2026-11-22; no email |
 | Is monitoring operationally active? | **No** |
 | Is production activation approved? | **NO-GO** — external configuration and delivery evidence are missing |
 
-The code milestone is complete. Operational monitoring is not. No email delivery, Neon role, Apps Script deployment, dead-man trigger, or scheduled report has been verified.
+The code milestone is complete. Operational monitoring is not. No email delivery, Neon role, Apps Script deployment, or dead-man trigger has been verified. One off-slot scheduled run was observed but skipped before collection, and no run appeared at the configured `06:00Z`/`07:00Z` slots on 2026-11-22.
 
 ## What changed in this execution cycle
 
@@ -82,22 +84,26 @@ The full-audit findings are development-only and are already represented by the 
 
 Official publication is complete. Operational monitoring is still blocked by external credentials; merging the documentation and preflight did not activate it.
 
+### Post-merge record (PR #11)
+
+PR #11 merged the post-merge evidence as `251c246` at 2026-11-21T18:40:52Z. Head `0d1f7ff` passed CI `44936747544`; the merge passed CI `44936844354`; both Vercel projects reported `success`. Changes were limited to `.mece/SYNTHESIS.md` and `.mece/FINAL-PUBLICATION-REPORT.md`.
+
 ## External readiness
 
 | Dependency | State | Evidence |
 |---|---|---|
 | GitHub secrets | **0** | GitHub API `total_count=0` |
 | GitHub variables | **0** | GitHub API `total_count=0` |
-| Workflow | **active** | GitHub API `state=active` |
+| Workflow | **active, unreliable** | GitHub API `state=active`; run `44914240056` skipped off-slot; no `06:00Z`/`07:00Z` run on 2026-11-22 |
 | Neon read-only role | **not verified** | no local URL, no `psql` |
 | Apps Script receiver | **not verified** | no `/exec` URL, no `clasp`, no Google session |
 | Dead-man trigger | **not verified** | no Google Apps Script access |
 | Vercel token | **absent** | no local environment variable |
 | UptimeRobot key | **absent** | no local environment variable |
 | Real email | **not confirmed** | no delivery evidence |
-| Scheduled report | **not confirmed** | next run not observed |
+| Scheduled report | **not confirmed** | off-slot run skipped; no `06:00Z`/`07:00Z` run on 2026-11-22; no delivery |
 | Site probes | **429 challenge** | `x-vercel-mitigated=challenge` |
-| `/api/health` | **unknown** | same challenge |
+| `/api/health` | **ok via owner browser; 429 to runner** | browser session on 2026-11-22 returned `{"status":"ok"}`; runner gets challenge |
 | Branch protection / rulesets | **unknown / blocked** | API `403` |
 | Secret scanning | **unknown / blocked** | API `404` |
 | Dependabot | 1 medium, development | `minimatch` |
@@ -196,12 +202,12 @@ Expected: `[OK] Neon — rôle vérifié en direct`, `[OK] Neon — SELECT 1 en 
 5. **GitHub** — add the secrets/variables listed in `SETUP_AND_RECOVERY.md` §8. Do not add `administration: read` to the workflow.
 6. **Preflight gate** — run `npm run report:preflight -- --live`; require exit `0` and `Résultat : PRÊT` before any workflow dispatch.
 7. **Test delivery** — run `workflow_dispatch` in `test` mode; confirm one real email and the `sent:test:<date>:<run>` marker.
-8. **Scheduled delivery** — confirm the next 07:00 `Africa/Casablanca` run and one email without duplicate.
+8. **Scheduled delivery** — confirm an actual 07:00 `Africa/Casablanca` run (`07:00Z` while Morocco is UTC+0) and one email without duplicate. If no send-hour run appears, treat the GitHub cron as unreliable and add off-peak/redundant slots or an external trigger, then verify again.
 9. **Final review** — verify the external evidence, then enable `/api/health` monitoring once the read-only role is configured.
 
 ## Immediate operational note
 
-The daily workflow is active with **0 secrets and 0 variables**. Its next scheduled run will fail before sending. I did not disable it because that is a production setting change. If you want to avoid failed runs during activation, disable **Rapport quotidien MP Library** in the GitHub Actions UI; re-enable it after configuration.
+The daily workflow is active with **0 secrets and 0 variables**. One off-slot run (`44914240056`) completed `success` only because the script skipped before collection (`report.skip`, `outside_local_hour`, local hour 14 vs expected 7). No report was generated and no email was sent. At the 07:00 send hour the script would write artifacts and exit `2` with `report.delivery_not_configured` until the webhook and HMAC secret exist; that red run is expected, not an outage. No run appeared at `06:00Z` or `07:00Z` on 2026-11-22, so the GitHub cron is not yet trustworthy. I did not disable the workflow because that is a production setting change. If you want to avoid failed runs during activation, disable **Rapport quotidien MP Library** in the GitHub Actions UI; re-enable it after configuration.
 
 ## Security statement
 
@@ -212,5 +218,7 @@ No real secret value was read, printed, committed, or transmitted. The preflight
 **Code publication:** complete and deployed (`754fd2a`).
 **Documentation publication:** merged in PR #10 (`e159fba`); main CI `44902133962` green.
 **Activation preflight:** published in `b38645c`, hardened in `1a18bc7`, merged in `e159fba`; CI green.
-**Production deployment:** Vercel succeeded for `e159fba`; homepage, maths page, and `/api/health` verified.
+**Post-merge record:** merged in PR #11 (`251c246`); main CI `44936844354` green; both Vercel statuses green.
+**Production deployment:** Vercel succeeded for `e159fba` and `251c246`; homepage, maths page, and `/api/health` re-verified on 2026-11-22.
+**Scheduled execution:** one off-slot run skipped; no `06:00Z`/`07:00Z` run on 2026-11-22; no delivery. Schedule reliability is unproven.
 **Operational activation:** **not approved**. The next safe step is the Neon read-only role verification and `npm run report:preflight -- --live` gate above.
