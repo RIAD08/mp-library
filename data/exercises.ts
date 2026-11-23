@@ -631,6 +631,54 @@ export const exercises: Exercise[] = [
       fileName: "referentiels-non-galileens-corriges-ccinp-mp.pdf",
     },
   },
+  {
+    id: "maths-analyse-probabilites-moments-variable-aleatoire",
+    subject: "maths",
+    category: "Analyse",
+    part: "Analyse",
+    title:
+      "Recueil CCINP MP — Moments d'une variable aléatoire (espérance, variance, covariance, fonctions génératrices, concentration)",
+    competition: "CCINP",
+    competitions: ["CCINP"],
+    years: [2017, 2020, 2022, 2024, 2026],
+    filiere: "MP",
+    chapter: "Moments d'une variable aléatoire",
+    description:
+      "Quatorze exercices et problèmes sur les moments d'une variable aléatoire : espérance, variance, covariance, fonctions génératrices, inégalités de concentration. Énoncés authentiques issus du CCINP (écrits MP 2020, 2024, 2026 ; banque orale MP-MPI), du CNC Maroc (MP 2017), de Mines-Ponts (MP 2024) et de Centrale-Supélec (MP 2022). Toutes les corrections sont fournies et tracées. Énoncés reproduits d'après les sujets officiels ; corrections rédigées par l'auteur du recueil (non officielles).",
+    statementNote: "Énoncés + corrigés détaillés",
+    statement: {
+      href: "/documents/exercices/maths/analyse/recueil-probabilites-moments-variable-aleatoire-ccinp-mp.pdf",
+      fileName: "recueil-probabilites-moments-variable-aleatoire-ccinp-mp.pdf",
+    },
+    correction: {
+      href: "/documents/exercices/maths/analyse/recueil-probabilites-moments-variable-aleatoire-ccinp-mp.pdf",
+      fileName: "recueil-probabilites-moments-variable-aleatoire-ccinp-mp.pdf",
+    },
+  },
+  {
+    id: "maths-analyse-topologie-espaces-vectoriels-normes",
+    subject: "maths",
+    category: "Analyse",
+    part: "Analyse",
+    title:
+      "Topologie des espaces vectoriels normés — 10 exercices authentiques CCINP/CCP corrigés",
+    competition: "CCINP",
+    competitions: ["CCINP", "CCP"],
+    years: [2001, 2003, 2012, 2020, 2022],
+    filiere: "MP",
+    chapter: "Topologie des espaces vectoriels normés",
+    description:
+      "Dix exercices authentiques issus de la banque orale CCINP (MP/MPI) et des sujets CCINP (2001, 2003, 2012, 2020, 2022) sur la topologie des espaces vectoriels normés : normes et normes équivalentes, ouverts/fermés, adhérence, continuité linéaire, compacité, dimension finie, connexité. Énoncés reproduits d'après les sujets officiels ; corrections intégrales et commentées selon une méthode en 7 étapes. Rédaction : professeur de mathématiques en CPGE MP/MP* ; conforme au programme officiel CPGE MP/MP* 2026-2027.",
+    statementNote: "Énoncés + corrigés intégraux",
+    statement: {
+      href: "/documents/exercices/maths/analyse/topologie-espaces-vectoriels-normes-ccinp-ccp-mp.pdf",
+      fileName: "topologie-espaces-vectoriels-normes-ccinp-ccp-mp.pdf",
+    },
+    correction: {
+      href: "/documents/exercices/maths/analyse/topologie-espaces-vectoriels-normes-ccinp-ccp-mp.pdf",
+      fileName: "topologie-espaces-vectoriels-normes-ccinp-ccp-mp.pdf",
+    },
+  },
 ];
 
 export const hasPublishedExercises = exercises.length > 0;

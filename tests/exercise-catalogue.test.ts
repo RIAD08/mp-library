@@ -85,6 +85,8 @@ const integratedExerciseIds = [
   "physique-signaux-signaux-periodiques-filtrage",
   "physique-optique-interferences-n-ondes-reseau-talbot",
   "physique-mecanique-referentiels-non-galileens",
+  "maths-analyse-probabilites-moments-variable-aleatoire",
+  "maths-analyse-topologie-espaces-vectoriels-normes",
 ] as const;
 
 describe("catalogue des exercices publiés", () => {
@@ -226,12 +228,12 @@ describe("catalogue des exercices publiés", () => {
     }
   });
 
-  test("les 16 fiches intégrées sont publiées sans remplacer les 5 fiches historiques", () => {
+  test("les 18 fiches intégrées sont publiées sans remplacer les 5 fiches historiques", () => {
     const ids = new Set(exercises.map((exercise) => exercise.id));
     for (const id of integratedExerciseIds) {
       assert.ok(ids.has(id), `fiche intégrée absente : ${id}`);
     }
-    assert.equal(exercises.length, 21);
+    assert.equal(exercises.length, 23);
   });
 
   test("les 5 fiches historiques restent mono-concours et filtrables", () => {
