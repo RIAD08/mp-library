@@ -243,6 +243,86 @@ const mathsChapters: LibraryChapter[] = [
       },
     ],
   },
+  {
+    id: "maths-analyse-topologie-evn",
+    subject: "maths",
+    category: "Analyse",
+    title: "Topologie des espaces vectoriels normés",
+    description:
+      "Résumé de cours et méthodes de concours sur la topologie des espaces vectoriels normés (CPGE MP/MP*). Source : Mickaël Prost, Topologie d'un espace vectoriel normé, chapitre 12, cours de Mathématiques MP, Lycée Louis-le-Grand, 2025-2026 (19 pages). Édition 2026-2027.",
+    fictional: false,
+    kind: "Résumé",
+    documents: [
+      {
+        id: "RESUME_Topologie_MP.pdf",
+        title: "Topologie des espaces vectoriels normés",
+        contest: null,
+        href: "/documents/maths/Analyse/RESUME_Topologie_MP.pdf",
+        fileName: "RESUME_Topologie_MP.pdf",
+        kind: "Résumé",
+      },
+    ],
+  },
+  {
+    id: "maths-analyse-moments-variable-aleatoire",
+    subject: "maths",
+    category: "Analyse",
+    title: "Moments d'une variable aléatoire",
+    description:
+      "Résumé rigoureux de cours sur les moments d'une variable aléatoire (CPGE MP/MP*). Chapitre 11 : espérance, variance, covariance, fonctions génératrices, inégalités de concentration.",
+    fictional: false,
+    kind: "Résumé",
+    documents: [
+      {
+        id: "RESUME_Moments_variable_aleatoire.pdf",
+        title: "Moments d'une variable aléatoire",
+        contest: null,
+        href: "/documents/maths/Analyse/RESUME_Moments_variable_aleatoire.pdf",
+        fileName: "RESUME_Moments_variable_aleatoire.pdf",
+        kind: "Résumé",
+      },
+    ],
+  },
+  {
+    id: "maths-analyse-fondements-probabilites",
+    subject: "maths",
+    category: "Analyse",
+    title: "Fondements des probabilités",
+    description:
+      "Cours de révision sur les fondements des probabilités (CPGE MP/MP*). Chapitre 10 : dénombrement, espaces probabilisés, conditionnement et indépendance, variables aléatoires discrètes, lois usuelles. Source : chapitre 10 de Mickaël Prost, Lycée Louis-le-Grand, 2025-2026.",
+    fictional: false,
+    kind: "Résumé",
+    documents: [
+      {
+        id: "RESUME_Fondements_probabilites.pdf",
+        title: "Fondements des probabilités",
+        contest: null,
+        href: "/documents/maths/Analyse/RESUME_Fondements_probabilites.pdf",
+        fileName: "RESUME_Fondements_probabilites.pdf",
+        kind: "Résumé",
+      },
+    ],
+  },
+  {
+    id: "maths-algebre-structures-algebriques",
+    subject: "maths",
+    category: "Algèbre",
+    title: "Structures algébriques et arithmétique",
+    description:
+      "Édition condensée du cours de Mickaël Prost (Lycée Louis-le-Grand, 2025-2026) sur les structures algébriques et l'arithmétique (CPGE MP/MP*). Chapitre 19.",
+    fictional: false,
+    kind: "Résumé",
+    documents: [
+      {
+        id: "RESUME_Structures_algebriques.pdf",
+        title: "Structures algébriques et arithmétique",
+        contest: null,
+        href: "/documents/maths/Alg%C3%A8bre/RESUME_Structures_algebriques.pdf",
+        fileName: "RESUME_Structures_algebriques.pdf",
+        kind: "Résumé",
+      },
+    ],
+  },
 ];
 
 // Physique chapters come from the actual PDF list.
