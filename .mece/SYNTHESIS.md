@@ -7,7 +7,7 @@
 **Wave 2 activation-preflight commit:** `b38645c90775f313b082305608971f67315d55e2`, hardened in `1a18bc7`
 **Publication merge:** `e159fba1677c250f09b08ddf5ca2cfbe89e24ee7` (PR #10)
 **Post-merge record merges:** `251c246` (PR #11), `ad586d0` (PR #12), `fdf2776` (PR #13)
-**Schedule repair:** `fea17df` (PR #14)
+**Schedule repair:** `fea17df` (PR #14), merge `ce49836`
 
 ## Decision
 
@@ -232,7 +232,7 @@ No real secret value was read, printed, committed, or transmitted. The preflight
 **Documentation publication:** merged in PR #10 (`e159fba`); main CI `44902133962` green.
 **Activation preflight:** published in `b38645c`, hardened in `1a18bc7`, merged in `e159fba`; CI green.
 **Post-merge records:** PR #11 (`251c246`), PR #12 (`ad586d0`), PR #13 (`fdf2776`); all main CI runs green; Vercel green.
-**Schedule repair:** PR #14 (`fea17df`), CI `45196106055` green; window guard, `14Z` slot, CRLF-safe tests.
+**Schedule repair:** `fea17df` (PR #14), merged as `ce49836`; CI `45196106055` (head) and `45197015596` (merge) green; window guard, `14Z` slot, CRLF-safe tests.
 **Production deployment:** Vercel succeeded for `e159fba` and `251c246`; homepage, maths page, and `/api/health` re-verified on 2026-11-22.
 **Scheduled execution:** two runs near `14:26Z` skipped; guard repaired; no send-window run or delivery yet. Schedule reliability remains unproven.
 **Operational activation:** **not approved**. The next safe step is the Neon read-only role verification and `npm run report:preflight -- --live` gate above.

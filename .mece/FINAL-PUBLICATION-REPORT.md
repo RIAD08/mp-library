@@ -59,6 +59,8 @@ No application route, API, permission, database, or deployment setting was chang
 | `cd1b3f3` | `docs(mece): correct build route count` | `45026332531` success |
 | `fdf2776` | Merge PR #13 into `main` | `45026426474` success |
 | `fea17df` | `fix(monitoring): send on first scheduled run after 07:00 local` | `45196106055` success |
+| `83d66e9` | `docs(mece): reconcile merges and record the schedule repair` | `45196783510` success |
+| `ce49836` | Merge PR #14 into `main` | `45197015596` success |
 
 ## 4. PR status
 
@@ -105,9 +107,11 @@ Both were merged with a normal merge commit. Neither changed application code, A
 | Item | Value |
 |---|---|
 | PR | #14 — https://github.com/RIAD08/mp-library/pull/14 |
-| State at record snapshot | open, ready for review, normal merge intended |
+| State at record snapshot | **MERGED** (normal merge) |
 | Head | `fea17df84cd46deb35bb6e1409e28198d493962c` |
-| CI on head | `45196106055` success |
+| Merge commit | `ce49836befcf1fbfdcc24f052566ae34c33c7b63` |
+| CI on head / merge | `45196106055` / `45197015596` success |
+| Vercel for merge | both projects `success` |
 | Scope | monitoring send guard, workflow cron, three test files, monitoring docs, MECE record |
 | Production impact | none on the website; changes when and whether the daily report runs |
 
@@ -208,7 +212,7 @@ Checked at `2026-11-22T13:01Z`: total scheduled runs was `1`; no `06:00Z`/`07:00
 
 ## 13. Merge status
 
-**DONE.** PR #10 merged with a normal merge commit `e159fba`; PR #11 with `251c246`; PR #12 with `ad586d0`; PR #13 with `fdf2776`. No force push or history rewrite. `origin/main` is `fdf2776`; main CI and both Vercel statuses are green for the final merge, and production was re-verified after it. PR #14 is the reconciliation/repair PR carrying this record; it is merged with the same normal method once CI passes, and that merge is summarized in the handoff rather than self-recorded here.
+**DONE.** PR #10 merged with a normal merge commit `e159fba`; PR #11 with `251c246`; PR #12 with `ad586d0`; PR #13 with `fdf2776`; PR #14 with `ce49836`. No force push or history rewrite. At the time this evidence was collected, `origin/main` was `fdf2776`; the PR #14 merge is `ce49836`, with main CI `45197015596` and both Vercel statuses green. PR #14 carries this record; any later documentation-only merge is not individually enumerated.
 
 ## 14. Deployment status and production URL
 
@@ -265,9 +269,9 @@ The Vercel dashboard session itself is logged out and no `VERCEL_TOKEN` exists, 
 | Tests and validation | **DONE** |
 | Security review | **DONE** |
 | Official PR publication | **DONE** |
-| Post-merge record publication | **DONE** — PR #11 `251c246`, PR #12 `ad586d0`, PR #13 `fdf2776`, PR #14 `fea17df` |
+| Post-merge record publication | **DONE** — PR #11 `251c246`, PR #12 `ad586d0`, PR #13 `fdf2776`, PR #14 `ce49836` |
 | Production deployment | **DONE** |
-| Schedule guard repair | **DONE** — code and tests pass; published through PR #14 with a normal merge |
+| Schedule guard repair | **DONE** — code and tests pass; merged normally in PR #14 (`ce49836`) |
 | Monitoring activation | **BLOCKED** — external credentials required |
 | Scheduled delivery | **BLOCKED / UNPROVEN** — two off-slot runs skipped; guard repaired; no send-window run or email yet |
 
