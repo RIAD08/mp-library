@@ -13,7 +13,7 @@ import { logError, logEvent } from "./log.ts";
 import { renderHtml, renderMarkdown, subjectFor } from "./render.ts";
 import { sendEnvelope } from "./send.ts";
 import { isValidSecret, signEnvelope } from "./sign.ts";
-import { isScheduledSendHour } from "./time.ts";
+import { isScheduledSendWindow, REPORT_LOCAL_HOUR } from "./time.ts";
 import type { CollectorOutput, Metrics, Section, SectionId } from "./types.ts";
 
 async function runCollector(
@@ -92,12 +92,12 @@ async function main(): Promise<number> {
   if (
     !config.dryRun &&
     config.eventName === "schedule" &&
-    !isScheduledSendHour(config.local.hour)
+    !isScheduledSendWindow(config.local.hour)
   ) {
     logEvent("report.skip", {
-      reason: "outside_local_hour",
+      reason: "before_local_hour",
       local_hour: config.local.hour,
-      expected_hour: 7,
+      earliest_hour: REPORT_LOCAL_HOUR,
       local_date: config.local.date,
     });
     return 0;

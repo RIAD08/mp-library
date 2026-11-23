@@ -312,16 +312,16 @@ Un run `test` utilise une clé d'idempotence distincte : il **ne consomme pas** 
 
 ## 10. Fusion, cron et premier rapport planifié
 
-> **État au 21/11/2026 :** PR #2 fusionnée dans `754fd2a`, CI et statut de déploiement Vercel verts, cron actif. Le premier rapport planifié et l'email réel ne sont **pas** confirmés ; les secrets sont absents (0/0).
+> **État au 23/11/2026 :** PR #2 fusionnée dans `754fd2a`, CI et statut de déploiement Vercel verts, cron actif. Le premier rapport planifié et l'email réel ne sont **pas** confirmés ; les secrets sont absents (0/0). Deux runs planifiés ont démarré vers `14:26Z`, hors créneau d'envoi : la garde a été corrigée pour envoyer dès 07:00 locales, et un créneau `14:00Z` couvre la fenêtre observée.
 
 1. [x] Fusionner la PR sur `main` (déclenche un déploiement Vercel de production) — fait le 20/11/2026.
 2. [x] Vérifier le déploiement Vercel puis le site — statut de déploiement vert ; les sondes directes restent `429` Bot Protection.
-3. [x] Le cron `0 6,7 * * *` est actif dès que le workflow est sur `main` — actif, mais non configuré.
-4. [ ] Le lendemain à **07:00 Africa/Casablanca**, vérifier :
+3. [x] Le cron `0 6,7,14 * * *` est actif dès que le workflow est sur `main` — actif, mais non configuré.
+4. [ ] Le lendemain, vérifier :
    - un seul email (pas de doublon) ;
    - sujet `[MP LIBRARY] Rapport quotidien — AAAA-MM-JJ — STATUT` ;
    - statut cohérent avec les sources configurées ;
-   - `Actions` : un seul run a envoyé, l'autre a été ignoré par la garde horaire.
+   - `Actions` : un run a envoyé, les suivants sont des doublons ou ignorés avant 07:00 locales.
 5. Vérifier que l'artefact du run planifié est présent.
 
 ### Dead-man switch (rapport manquant)
@@ -334,10 +334,10 @@ Un run `test` utilise une clé d'idempotence distincte : il **ne consomme pas** 
 
 ### Planification et fuseau horaire
 
-- Le cron GitHub est en **UTC** : `06:00` et `07:00`.
-- Le script n'envoie que si `localParts(...).hour === 7` en `Africa/Casablanca`.
-- Le Maroc a utilisé `UTC+1` avec un retour à `UTC+0` pendant certaines périodes ; les données de fuseau disponibles indiquent un passage à `UTC+0` fin 2026. Le double cron couvre **les deux** décalages.
-- Un cron GitHub peut être retardé de quelques minutes ; la garde ne teste que l'heure, pas la minute.
+- Le cron GitHub est en **UTC** : `06:00`, `07:00` et `14:00`.
+- Le script n'envoie que si `localParts(...).hour >= 7` en `Africa/Casablanca` ; le premier run de la journée envoie, les suivants sont acquittés comme doublons par Apps Script.
+- Le Maroc est en `UTC+0` permanent depuis le 20/09/2026, donc `07:00Z` correspond à 07:00 locale.
+- GitHub ne garantit pas l'heure exacte d'un cron : en production, deux runs planifiés ont démarré vers `14:26Z`, soit plus de sept heures après l'heure demandée. Le créneau `14:00Z` et la fenêtre d'envoi évitent un rapport jamais envoyé.
 - GitHub peut désactiver les crons d'un dépôt inactif depuis 60 jours : un commit de maintenance ou un `workflow_dispatch` périodique évite ce cas.
 - Vérification manuelle du fuseau :
 
