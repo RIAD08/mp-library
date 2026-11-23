@@ -29,14 +29,14 @@ Système de surveillance quotidienne de MP Library : collecte en **lecture seule
 ## 2. Planification
 
 - Workflow : `.github/workflows/daily-report.yml`
-- Cron : `0 6,7 * * *` (UTC), **deux déclenchements** pour couvrir les deux décalages du Maroc.
-- Garde d'exécution : le script n'envoie que si l'heure locale `Africa/Casablanca` vaut **07**.
+- Cron : `0 6,7,14 * * *` (UTC) : `06:00` et `07:00` pour un envoi à l'heure, `14:00` pour couvrir la fenêtre de déclenchement réellement observée sur GitHub.
+- Garde d'exécution : le script n'envoie que si l'heure locale `Africa/Casablanca` est **supérieure ou égale à 07**. Le premier run de la journée envoie ; les suivants sont des doublons acquittés.
 - Anti-doublon : une seule clé par date (`2026-11-19`), vérifiée définitivement côté Apps Script via `PropertiesService`.
 - Un run manuel `workflow_dispatch` en mode `test` utilise une clé distincte : il ne consomme pas l'emplacement du rapport quotidien.
 
-> **État au 21/11/2026 :** le workflow est actif sur `main`, mais les secrets et variables nécessaires sont absents (0/0). Les runs planifiés échouent donc avant l'envoi tant que l'activation n'est pas terminée. Le cron ne doit pas être considéré comme une surveillance opérationnelle.
+> **État au 23/11/2026 :** le workflow est actif sur `main`, mais les secrets et variables nécessaires sont absents (0/0). Les runs planifiés dans la fenêtre d'envoi échouent donc avant l'envoi (`report.delivery_not_configured`) tant que l'activation n'est pas terminée. Le cron ne doit pas être considéré comme une surveillance opérationnelle.
 
-Le Maroc est passé de `UTC+0` à `UTC+1` et inversement selon les périodes ; le couple « double cron + garde + anti-doublon » garantit **au plus un email par jour**, à l'heure locale attendue. Le détail et la procédure de vérification figurent dans [SETUP_AND_RECOVERY.md](./SETUP_AND_RECOVERY.md#4-planification-et-fuseau-horaire).
+Le Maroc est en `UTC+0` permanent depuis le 20/09/2026. GitHub ne garantit pas l'heure exacte des crons : en production, deux runs planifiés ont démarré vers `14:26Z`. Le couple « fenêtre d'envoi + anti-doublon » garantit **au plus un email par jour**, le premier run à partir de 07:00 locales. Le détail et la procédure de vérification figurent dans [SETUP_AND_RECOVERY.md](./SETUP_AND_RECOVERY.md#4-planification-et-fuseau-horaire).
 
 ---
 

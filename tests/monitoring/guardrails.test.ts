@@ -4,14 +4,16 @@ import { join } from "node:path";
 import { describe, test } from "node:test";
 
 function read(relativePath: string): string {
-  return readFileSync(join(process.cwd(), relativePath), "utf8");
+  // Files are LF in the repository but may be checked out as CRLF on Windows
+  // (core.autocrlf=true). Normalize so the assertions test content, not EOL.
+  return readFileSync(join(process.cwd(), relativePath), "utf8").replace(/\r\n/g, "\n");
 }
 
 describe("garde-fous : workflows GitHub Actions", () => {
   const workflow = read(".github/workflows/daily-report.yml");
 
-  test("la planification couvre les deux décalages horaires du Maroc", () => {
-    assert.match(workflow, /cron:\s*"0 6,7 \* \* \*"/);
+  test("la planification couvre l'heure d'envoi et la fenêtre de déclenchement observée", () => {
+    assert.match(workflow, /cron:\s*"0 6,7,14 \* \* \*"/);
     assert.match(workflow, /workflow_dispatch:/);
   });
 

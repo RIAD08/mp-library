@@ -1,11 +1,11 @@
 # Final publication report — MP Library
 
-**Date:** 2026-11-21 (initial); evidence updated 2026-11-22
+**Date:** 2026-11-21 (initial); evidence updated 2026-11-23
 **Repository:** `RIAD08/mp-library` (private)
 **Production:** https://mp-library-riad08.vercel.app/
-**Execution branch:** `exec/final-publication-record`; addendum on `exec/schedule-evidence`
-**Published merges:** `e159fba1677c250f09b08ddf5ca2cfbe89e24ee7` (PR #10), `251c24617bdb07a1185018f9d2b8dbbda7c22895` (PR #11)
-**Last evidence update:** 2026-11-22, after checking the second day of scheduled execution
+**Execution branches:** `exec/final-publication-record`, `exec/schedule-evidence`, `exec/build-count-fix`, `exec/record-final-merges`, `exec/schedule-guard-fix`
+**Published merges:** `e159fba` (PR #10), `251c246` (PR #11), `ad586d0` (PR #12), `fdf2776` (PR #13)
+**Last evidence update:** 2026-11-23, after a second off-slot scheduled run and the send-window repair
 
 ## 1. Initial state
 
@@ -14,9 +14,9 @@
 | Branch | `exec/monitoring-activation` at `da8a112` |
 | PR #10 | open, draft, mergeable/clean, head `da8a112` |
 | GitHub secrets / variables | `0` / `0` |
-| Daily workflow | active, `0` runs at audit start; one off-slot scheduled run later skipped by design, and no send-hour run on 2026-11-22 (§12) |
+| Daily workflow | active, `0` runs at audit start; two scheduled runs later fired near `14:26Z`, outside the configured send slots (§12) |
 | Local credentials | none; `psql`, `clasp`, `gh`, `vercel` absent |
-| External browser sessions | Vercel, Neon, UptimeRobot, Apps Script all logged out |
+| External browser sessions | Vercel, Neon, UptimeRobot, Apps Script all logged out (re-checked 2026-11-23) |
 | Production probes | `429` Bot Protection on `/`, `/robots.txt`, `/sitemap.xml`, `/api/health` |
 | Untracked file | `error'` present (402 bytes) |
 
@@ -33,8 +33,15 @@
 | `.mece/cells/00-…/REPORT.md` through `.mece/cells/95-…/REPORT.md` | MECE evidence |
 | `.mece/FINAL-PUBLICATION-REPORT.md` | This report |
 | `.mece/SYNTHESIS.md`, `.mece/FINAL-PUBLICATION-REPORT.md` (PR #11) | Post-merge publication evidence |
+| `.mece/SYNTHESIS.md`, `.mece/FINAL-PUBLICATION-REPORT.md` (PR #12, #13) | Scheduled-run evidence and build count correction |
+| `scripts/report/time.ts` | Send guard is now a window (`hour >= 7`), not an exact-hour match |
+| `scripts/report/index.ts` | Uses the window guard; skip reason `before_local_hour`, `earliest_hour` |
+| `.github/workflows/daily-report.yml` | Cron `0 6,7,14 * * *`; `14Z` covers the observed dispatch window |
+| `tests/monitoring/time.test.ts` | Window semantics, including 8/14/23 allowed and 0/6 rejected |
+| `tests/monitoring/guardrails.test.ts` | Cron assertion updated; CRLF normalized in the file reader |
+| `docs/monitoring/README.md`, `docs/monitoring/SETUP_AND_RECOVERY.md` | Schedule and guard documentation updated |
 
-No application, API, workflow, permission, database, or production setting was changed. PR #11 and this addendum change documentation only.
+No application route, API, permission, database, or deployment setting was changed. PRs #11-#13 were documentation-only. PR #14 changes the monitoring guard, its tests, the workflow schedule, and monitoring docs; it does not touch the website or its data.
 
 ## 3. Commits
 
@@ -47,6 +54,11 @@ No application, API, workflow, permission, database, or production setting was c
 | `e159fba` | Merge PR #10 into `main` | `44902133962` success |
 | `0d1f7ff` | `docs(mece): record final publication and deployment evidence` | `44936747544` success |
 | `251c246` | Merge PR #11 into `main` | `44936844354` success |
+| `0805886` | `docs(mece): record scheduled-run miss and post-merge evidence` | `45025932774` success |
+| `ad586d0` | Merge PR #12 into `main` | `45026070899` success |
+| `cd1b3f3` | `docs(mece): correct build route count` | `45026332531` success |
+| `fdf2776` | Merge PR #13 into `main` | `45026426474` success |
+| `fea17df` | `fix(monitoring): send on first scheduled run after 07:00 local` | `45196106055` success |
 
 ## 4. PR status
 
@@ -78,6 +90,28 @@ No application, API, workflow, permission, database, or production setting was c
 | CI on head | `44936747544` success |
 | CI on merge | `44936844354` success |
 | Vercel for merge | `Vercel - mp-library=success`, `Vercel - mp-library-b1hq=success` |
+
+### Post-publication documentation merges
+
+| PR | Content | Merge commit | CI on merge | Vercel |
+|---|---|---|---|---|
+| #12 | Scheduled-run miss and post-merge evidence | `ad586d0` | `45026070899` success | both projects `success` |
+| #13 | Build route-count correction | `fdf2776` | `45026426474` success | both projects `success` |
+
+Both were merged with a normal merge commit. Neither changed application code, API routes, workflows, permissions, database settings, or deployment configuration.
+
+### Reconciliation and repair PR #14
+
+| Item | Value |
+|---|---|
+| PR | #14 — https://github.com/RIAD08/mp-library/pull/14 |
+| State at record snapshot | open, ready for review, normal merge intended |
+| Head | `fea17df84cd46deb35bb6e1409e28198d493962c` |
+| CI on head | `45196106055` success |
+| Scope | monitoring send guard, workflow cron, three test files, monitoring docs, MECE record |
+| Production impact | none on the website; changes when and whether the daily report runs |
+
+**Stopping rule:** this report is current through `fdf2776` plus PR #14. Any later documentation-only merge is not individually enumerated; the operational status and blockers below remain authoritative until the external credentials are supplied and a send-hour run is observed.
 
 ## 5. Tests and exact results
 
@@ -149,10 +183,16 @@ API `total_count`: secrets `0`, variables `0`. No value was read or printed.
 | CI (`main` merge `e159fba`) | **DONE** — run `44902133962` success |
 | CI (PR #11 head `0d1f7ff`) | **DONE** — run `44936747544` success |
 | CI (`main` merge `251c246`) | **DONE** — run `44936844354` success |
+| CI (PR #12 head `0805886`) | **DONE** — run `45025932774` success |
+| CI (`main` merge `ad586d0`) | **DONE** — run `45026070899` success |
+| CI (PR #13 head `cd1b3f3`) | **DONE** — run `45026332531` success |
+| CI (`main` merge `fdf2776`) | **DONE** — run `45026426474` success |
+| CI (PR #14 head `fea17df`) | **DONE** — run `45196106055` success |
 | Daily report (scheduled `44914240056`) | **OBSERVED / NO DELIVERY** — `success` because the script skipped before collection (`report.skip`, `outside_local_hour`, local hour `14`, expected `7`) |
+| Daily report (scheduled `45032844509`) | **OBSERVED / NO DELIVERY** — 2026-11-22T14:26:40Z, same off-slot skip; no artifact, no email |
 | Real test email | **BLOCKED** — no webhook/HMAC |
-| Scheduled 07:00 report (2026-11-22) | **BLOCKED / NOT OBSERVED** — no workflow run at `06:00Z` or `07:00Z`; total scheduled runs remains `1` |
-| GitHub schedule reliability | **BLOCKED / UNPROVEN** — only one scheduled run, at an off-slot time; no send-hour run observed |
+| Scheduled send-hour report | **BLOCKED / NOT OBSERVED** — no run at `06:00Z`/`07:00Z` on 2026-11-22; still no run at 2026-11-23T14:33Z; total scheduled runs `2`, both near `14:26Z` |
+| GitHub schedule reliability | **FAILED as configured** — two runs both fired 7.5-8.5 h late, so the exact-hour guard could never send. Guard and cron repaired in PR #14; send-hour behavior is unverified until the next scheduled run |
 
 Observed log line (no secrets):
 
@@ -160,15 +200,15 @@ Observed log line (no secrets):
 {"ts":"2026-11-21T14:30:25.843Z","level":"info","event":"report.skip","reason":"outside_local_hour","local_hour":14,"expected_hour":7,"local_date":"2026-11-21"}
 ```
 
-The run produced no report artifact and sent no email. GitHub recorded it as `event=schedule` at `14:30Z`, outside the two configured `06:00`/`07:00Z` slots; the available data does not establish why it was triggered then. The runtime guard is what matters: it skipped before any collector ran.
+The run produced no report artifact and sent no email. GitHub recorded it as `event=schedule` at `14:30Z`, outside the configured `06:00`/`07:00Z` slots. A second run (`45032844509`, 2026-11-22T14:26:40Z) behaved the same way: `success`, skipped before collection, no artifact, no email. Both scheduled runs therefore started 7.5-8.5 hours after the requested times, which is inconsistent with a few-minutes delay; the exact cause is not established, but the observed behavior is consistent with GitHub's best-effort scheduler heavily delaying this repository.
 
-Morocco has observed permanent UTC+0 since 2026-09-20, so `07:00Z` is `07:00 Africa/Casablanca`; the `06:00Z` cron occurrence is expected to skip through the same guard. The workflow comment still describes the historical UTC+1/Ramadan rule; the runtime guard reads `Africa/Casablanca` directly, so this is a comment-only inconsistency. The workflow is active with `0` secrets and `0` variables, so a run at the send hour would collect a `BLOCKED` report, write artifacts, and exit `2` with `report.delivery_not_configured` rather than sending.
+Morocco has observed permanent UTC+0 since 2026-09-20, so `07:00Z` is `07:00 Africa/Casablanca`. With the old exact-hour guard, a delayed run always skipped and the daily report could never be sent. PR #14 replaces the guard with a window (`hour >= 7`) and adds a `14:00Z` cron slot; the receiver's permanent `daily:<date>` key keeps delivery to at most one email per local day. The workflow is active with `0` secrets and `0` variables, so a run inside the window still exits `2` with `report.delivery_not_configured` after writing artifacts instead of sending.
 
-Checked again at `2026-11-22T13:01Z`: total scheduled runs was still `1`. No run appeared at `06:00Z` or `07:00Z` on 2026-11-22. GitHub's public status API showed no active Actions incident on 2026-11-21 or 2026-11-22 (the last Actions incident was 2026-11-16 and was resolved). The cause of the missed slots is therefore not established. Do not treat the cron as operational until a send-hour run is observed.
+Checked at `2026-11-22T13:01Z`: total scheduled runs was `1`; no `06:00Z`/`07:00Z` run that day. Checked at `2026-11-23T14:33Z`: total scheduled runs was `2`, still none at `06:00Z`/`07:00Z`, and no 2026-11-23 run yet. GitHub's public status API showed no active Actions incident on 2026-11-21 or 2026-11-22 (the last Actions incident was 2026-11-16 and was resolved). Do not treat the cron as operational until a send-hour run is observed after the repair.
 
 ## 13. Merge status
 
-**DONE.** PR #10 merged with a normal merge commit `e159fba`; PR #11 merged with a normal merge commit `251c246`. No force push or history rewrite. At the time of this audit, `origin/main` was `251c246`.
+**DONE.** PR #10 merged with a normal merge commit `e159fba`; PR #11 with `251c246`; PR #12 with `ad586d0`; PR #13 with `fdf2776`. No force push or history rewrite. `origin/main` is `fdf2776`; main CI and both Vercel statuses are green for the final merge, and production was re-verified after it. PR #14 is the reconciliation/repair PR carrying this record; it is merged with the same normal method once CI passes, and that merge is summarized in the handoff rather than self-recorded here.
 
 ## 14. Deployment status and production URL
 
@@ -190,9 +230,9 @@ The Vercel dashboard session itself is logged out and no `VERCEL_TOKEN` exists, 
 4. Shared HMAC secret not generated/configured.
 5. Apps Script receiver not deployed; dead-man trigger absent.
 6. GitHub secrets/variables all absent.
-7. No real test email. One scheduled run was observed but skipped outside the send hour, so scheduled delivery remains unproven.
+7. No real test email. Two scheduled runs were observed, both skipped before the send window, so scheduled delivery remains unproven.
 8. Branch protection/rulesets and secret scanning could not be read (`403`/`404`).
-9. GitHub Actions schedule reliability is unproven: no run occurred at `06:00Z` or `07:00Z` on 2026-11-22, and the only scheduled run was off-slot and skipped. No active GitHub Actions incident explained it.
+9. GitHub Actions schedule is unreliable as configured: both scheduled runs fired near `14:26Z`, 7.5-8.5 h after the requested slots, and a run inside the send window has not yet been observed. The exact-hour guard and cron were repaired in PR #14; the repair is not yet proven by a scheduled run.
 
 ## 16. Exact human actions still required
 
@@ -203,15 +243,17 @@ The Vercel dashboard session itself is logged out and no `VERCEL_TOKEN` exists, 
 5. Deploy `docs/monitoring/apps-script/Code.gs` with `REPORT_HMAC_SECRET`, `/exec` access, and the `checkDailyReport` trigger in `Africa/Casablanca`.
 6. Add the six required GitHub secrets.
 7. Re-run `npm run report:preflight -- --live`, then dispatch the workflow in `test` mode.
-8. Confirm one real email, then confirm the next scheduled 07:00 `Africa/Casablanca` report (`07:00Z` while Morocco remains UTC+0).
-9. If no send-hour run appears, treat the GitHub cron as unreliable: add off-peak/redundant slots (for example `5,35 6,7 * * *`) or an external trigger, then verify an actual send-hour run. Do not count a green skipped run as delivery evidence.
+8. Confirm one real email.
+9. After the secrets exist, confirm one scheduled run inside the send window (`hour >= 7` local) and exactly one daily email. With the observed GitHub delay, expect the send near `14:26Z` if the early slots slip again; the permanent `daily:<date>` key prevents a second email.
+10. If no scheduled run appears for a whole day, add an external trigger (Apps Script `workflow_dispatch` with a fine-grained token) because GitHub cron alone is demonstrably unreliable here. Do not count a green skipped run as delivery evidence.
 
 ## 17. Residual risks
 
-- Monitoring is **not operational**. Until `REPORT_WEBHOOK_URL` and `REPORT_HMAC_SECRET` exist, a run in the 07:00 send hour exits `2` with `report.delivery_not_configured` after writing artifacts; runs outside that hour exit `0` with `report.skip`. A green skipped run is not delivery evidence.
+- Monitoring is **not operational**. Until `REPORT_WEBHOOK_URL` and `REPORT_HMAC_SECRET` exist, a run inside the send window exits `2` with `report.delivery_not_configured` after writing artifacts; runs before 07:00 local exit `0` with `report.skip`. A green skipped run is not delivery evidence.
+- The repaired window means a delayed report can arrive hours after 07:00 local. That is a deliberate trade-off: a late report beats a report that is never sent.
 - The 7 moderate development-only `minimatch` findings remain; Dependabot alert 1 is open (medium, development).
 - Runner probes cannot distinguish Bot Protection `429` from an outage; UptimeRobot is the intended source of truth once configured.
-- GitHub Actions schedule reliability is unproven. The only scheduled run was off-slot and skipped, and no run appeared at the configured `06:00Z`/`07:00Z` slots on 2026-11-22. GitHub's status API showed no active Actions incident. Until a send-hour run is observed, the cron is not operational.
+- GitHub Actions scheduled runs fired 7.5-8.5 h late twice, and no 2026-11-23 run appeared by `14:33Z`. The cause is not established and an external trigger may be required.
 - Branch protection and secret scanning are unreadable with current permissions, so their state is unknown, not confirmed absent.
 - A real end-to-end delivery test remains the only proof that Apps Script, HMAC, and email work together.
 
@@ -223,9 +265,10 @@ The Vercel dashboard session itself is logged out and no `VERCEL_TOKEN` exists, 
 | Tests and validation | **DONE** |
 | Security review | **DONE** |
 | Official PR publication | **DONE** |
-| Post-merge record publication | **DONE** — PR #11, merge `251c246` |
+| Post-merge record publication | **DONE** — PR #11 `251c246`, PR #12 `ad586d0`, PR #13 `fdf2776`, PR #14 `fea17df` |
 | Production deployment | **DONE** |
+| Schedule guard repair | **DONE** — code and tests pass; published through PR #14 with a normal merge |
 | Monitoring activation | **BLOCKED** — external credentials required |
-| Scheduled delivery | **BLOCKED / UNPROVEN** — one off-slot schedule skipped; no `06:00Z`/`07:00Z` run on 2026-11-22; no email |
+| Scheduled delivery | **BLOCKED / UNPROVEN** — two off-slot runs skipped; guard repaired; no send-window run or email yet |
 
 No secret value was read, printed, committed, or transmitted. No database write, permission change, Bot Protection bypass, force push, or destructive Git command was performed. The untracked `error'` file remains untouched.

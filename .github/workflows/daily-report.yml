@@ -2,10 +2,13 @@ name: Rapport quotidien MP Library
 
 on:
   schedule:
-    # GitHub cron is UTC. Morocco is UTC+1 (UTC+0 during Ramadan), so 07:00
-    # local is either 06:00 or 07:00 UTC. Both are triggered and the script
-    # only sends when the local hour (Africa/Casablanca) is exactly 07.
-    - cron: "0 6,7 * * *"
+    # GitHub cron is UTC; Morocco is UTC+0 since 2026-09-20, so 07:00 local is
+    # 07:00 UTC. GitHub's scheduler is best-effort and this workflow has fired
+    # around 14:26Z in production instead of the requested early slots. The
+    # 06/07 slots cover a prompt send; 14 covers the observed dispatch window.
+    # The script sends on the first run at or after 07:00 local, and the
+    # receiver's permanent daily:<date> key prevents a second email.
+    - cron: "0 6,7,14 * * *"
   workflow_dispatch:
     inputs:
       mode:

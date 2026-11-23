@@ -17,10 +17,22 @@ export type LocalParts = {
 };
 
 /**
- * Morocco observes UTC+1 all year, except during Ramadan where it switches to
- * UTC+0. A fixed UTC cron cannot match 07:00 local year-round, so the workflow
- * runs at 06:00 and 07:00 UTC and this helper is used as a runtime guard.
+ * The scheduled send window opens at 07:00 local and stays open all day.
+ *
+ * Morocco is UTC+0 permanently since 2026-09-20, so 07:00 local is 07:00 UTC.
+ * GitHub's scheduler is best-effort: in production this workflow fired at
+ * ~14:26Z instead of the requested 06:00/07:00Z, so a fixed-hour guard skipped
+ * every run and the report would never be sent.
+ *
+ * The first scheduled run at or after 07:00 sends. The Apps Script receiver
+ * keeps a permanent `daily:<date>` key, so later runs the same local day are
+ * acknowledged as duplicates instead of sending a second email.
  */
+export function isScheduledSendWindow(hour: number): boolean {
+  return hour >= REPORT_LOCAL_HOUR;
+}
+
+/** Read the year/month/day/hour/minute of an instant in the report timezone. */
 export function localParts(instant: Date = new Date(), timeZone: string = REPORT_TIMEZONE): LocalParts {
   const formatter = new Intl.DateTimeFormat("en-GB", {
     timeZone,

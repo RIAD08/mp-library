@@ -5,7 +5,7 @@ import {
   alertDedupeKey,
   dedupeKeyFor,
   formatDuration,
-  isScheduledSendHour,
+  isScheduledSendWindow,
   localParts,
   REPORT_LOCAL_HOUR,
   REPORT_TIMEZONE,
@@ -15,9 +15,12 @@ describe("temps : fuseau du rapport", () => {
   test("le rapport cible 07:00 Africa/Casablanca", () => {
     assert.equal(REPORT_TIMEZONE, "Africa/Casablanca");
     assert.equal(REPORT_LOCAL_HOUR, 7);
-    assert.equal(isScheduledSendHour(7), true);
-    assert.equal(isScheduledSendHour(6), false);
-    assert.equal(isScheduledSendHour(8), false);
+    assert.equal(isScheduledSendWindow(7), true);
+    assert.equal(isScheduledSendWindow(6), false);
+    assert.equal(isScheduledSendWindow(0), false);
+    assert.equal(isScheduledSendWindow(8), true);
+    assert.equal(isScheduledSendWindow(14), true);
+    assert.equal(isScheduledSendWindow(23), true);
   });
 
   test("06:00 UTC est converti selon les données de fuseau disponibles", () => {
