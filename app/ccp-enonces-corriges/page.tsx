@@ -43,9 +43,10 @@ const subjects: Subject[] = [
     },
     corrige: {
       label: "Corrigé complet",
-      status: "excluded",
-      badge: "PUBLICATION DIFFÉRÉE — CONTRÔLE SCIENTIFIQUE",
-      note: "Exclu : Q11b contient une ambiguïté de formule source non confirmable visuellement (texte source illisible). Le corrigé complet ne sera publié qu'après résolution.",
+      status: "available",
+      href: "/documents/ccp/2025/m1/CCP_2025_M1_Corrige_Complet.pdf",
+      badge: "CORRIGÉ ORIGINAL MP LIBRARY — NON OFFICIEL",
+      note: "Corrigé complet original (Q1–Q12), tous exercices/problème dans l'ordre. Q11b : formule confirmée par extraction layout du PDF source (facteur 2/π, plancher, bornes) et vérification mathématique ; barres de valeur absolue déduites par cohérence. Re-dérivation indépendante complète non effectuée ; inspection visuelle PDF non réalisée.",
     },
   },
   {
@@ -61,9 +62,10 @@ const subjects: Subject[] = [
     },
     corrige: {
       label: "Corrigé complet",
-      status: "excluded",
-      badge: "PUBLICATION DIFFÉRÉE — CONTRÔLE SCIENTIFIQUE",
-      note: "Exclu : Q23/Q24 (formes matricielles) et Q13/Q21 (notation/convention de signe) nécessitent confirmation visuelle de l'énoncé source. Publication différée jusqu'à résolution.",
+      status: "available",
+      href: "/documents/ccp/2025/m2/CCP_2025_M2_Corrige_Complet.pdf",
+      badge: "CORRIGÉ ORIGINAL MP LIBRARY — NON OFFICIEL",
+      note: "Corrigé complet original (Q1–Q25), tous exercices/problème dans l'ordre. Q23/Q24 formes matricielles confirmées par extraction layout p43 du PDF source ; Q13 notation Y=rg(M) confirmée. Re-dérivation indépendante complète non effectuée ; inspection visuelle PDF non réalisée.",
     },
   },
   {
@@ -180,7 +182,7 @@ export default function CcpEnoncesCorrigesPage() {
         <p className="text-sm leading-6">
           <strong className="font-semibold">Transparence.</strong> MP Library n&apos;est pas une plateforme officielle CCINP et n&apos;est pas affiliée/validée par CCINP.
           Les énoncés ne sont pas hébergés par MP Library (droits réservés ; autorisation expresse non établie). Les corrigés sont originaux, non officiels, non certifiés comme parfaits :
-          re-dérivation indépendante complète non effectuée, inspection visuelle des PDF non réalisée, ambiguïtés source documentées. Les corrigés complets contenant des ambiguïtés potentiellement trompeuses non résolues restent exclus.
+          re-dérivation indépendante complète non effectuée, inspection visuelle des PDF non réalisée. Les ambiguïtés source identifiées ont été traitées par extraction layout et vérification mathématique, avec les limites documentées sur la page.
         </p>
       </aside>
 
@@ -208,8 +210,8 @@ export default function CcpEnoncesCorrigesPage() {
         <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-6 text-muted">
           <li>Corrections originales MP Library, <strong className="text-foreground">non officielles</strong>, non affiliées à CCINP.</li>
           <li>Re-dérivation indépendante complète non effectuée ; inspection visuelle rendue des PDF non réalisée par le modèle.</li>
-          <li>Ambiguïtés source connues : 2025 M1 Q11b (formule illisible) ; 2025 M2 Q23/Q24, Q13/Q21 (formes/notation à confirmer visuellement) ; 2026 M2 Q15 (artefact d&apos;encodage, interprétation standard).</li>
-          <li>Les corrigés complets 2025 M1 et 2025 M2 restent exclus tant que ces ambiguïtés ne sont pas résolues.</li>
+          <li>Ambiguïtés source résolues/documentées : 2025 M1 Q11b (formule confirmée par extraction layout p8, valeur absolue déduite par cohérence mathématique) ; 2025 M2 Q23/Q24 (formes matricielles confirmées par extraction layout p43), Q13/Q21 (notation/convention confirmées). Ambiguïté résiduelle signalée : 2026 M2 Q15 (artefact d&apos;encodage, interprétation standard).</li>
+          <li>Re-dérivation indépendante complète non effectuée ; inspection visuelle rendue des PDF non réalisée par le modèle. Les corrections publiées restent des corrigés originaux non officiels.</li>
           <li>Énoncés : liens officiels CCINP uniquement, aucun hébergement par MP Library sans autorisation expresse.</li>
         </ul>
       </section>

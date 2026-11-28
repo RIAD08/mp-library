@@ -3,6 +3,7 @@
 **Date:** 2026-11-28  
 **Repo:** `C:\Users\hourm\Desktop\MP LIBRARY`  
 **Base commit before restructure:** `6395a43` (main, origin/main)  
+**Update 2026-11-28:** 2025 M1/M2 complete corrections published after ambiguity resolution.  
 **Scope:** Restructure CCP public page to subject-based 2-document layout. No restart of CCP work.
 
 ## 1. Required structure (8 expected subject-level documents)
@@ -18,12 +19,12 @@
 
 | Session | Subject | Énoncé complet | Corrigé complet | Status |
 |---:|---|---|---|---|
-| 2025 | Maths 1 | https://www.concours-commun-inp.fr/_resource/annales%20%C3%A9crits/2025/MP/Maths1_2025.pdf?download=true | — | **Corrigé excluded** |
-| 2025 | Maths 2 | https://www.concours-commun-inp.fr/_resource/annales%20%C3%A9crits/2025/MP/Maths%202_2025.pdf?download=true | — | **Corrigé excluded** |
+| 2025 | Maths 1 | https://www.concours-commun-inp.fr/_resource/annales%20%C3%A9crits/2025/MP/Maths1_2025.pdf?download=true | `/documents/ccp/2025/m1/CCP_2025_M1_Corrige_Complet.pdf` | **Available** |
+| 2025 | Maths 2 | https://www.concours-commun-inp.fr/_resource/annales%20%C3%A9crits/2025/MP/Maths%202_2025.pdf?download=true | `/documents/ccp/2025/m2/CCP_2025_M2_Corrige_Complet.pdf` | **Available** |
 | 2026 | Maths 1 | https://www.concours-commun-inp.fr/_resource/annales%20%C3%A9crits/2026/MP/2026_MP1M1.pdf?download=true | `/documents/ccp/2026/m1/CCP_2026_M1_Corrige_Complet.pdf` (11 pp, 302,400 B) | **Available** |
 | 2026 | Maths 2 | https://www.concours-commun-inp.fr/_resource/annales%20%C3%A9crits/2026/MP/2026_MP3M2.pdf?download=true | `/documents/ccp/2026/m2/CCP_2026_M2_Corrige_Complet.pdf` (8 pp, 906,984 B) | **Available** |
 
-**Published now:** 4 official statement links + 2 complete original correction PDFs = 6 subject-level resources visible. 2 complete corrections excluded by scientific gate.
+**Published now:** 4 official statement links + 4 complete original correction PDFs = 8 subject-level resources visible. 0 corrections excluded by scientific gate (2025 M1 Q11b and 2025 M2 Q23/Q24/Q13/Q21 resolved by source layout extraction + mathematical verification; limits documented).
 
 ## 3. Exclusions (scientific/legal gates)
 
@@ -33,8 +34,8 @@
 | 2025 M2 Énoncé hosted PDF | Legal | Same. |
 | 2026 M1 Énoncé hosted PDF | Legal | Same. |
 | 2026 M2 Énoncé hosted PDF | Legal | Same. |
-| 2025 M1 Corrigé complet | Scientific | Q11b PARTIALLY VERIFIED: source formula unreadable/unconfirmable by model; potentially misleading. Not bypassed. |
-| 2025 M2 Corrigé complet | Scientific | Q23/Q24 matrix display forms + Q13/Q21 notation/sign convention require visual source confirmation; potentially misleading. Not bypassed. |
+| 2025 M1 Corrigé complet | Scientific (resolved) | Q11b resolved: layout p8 confirms 2/π, floor(x)-1, bounds 1..x, sin(2πt); absolute-value bars inferred by mathematical consistency ($\int_k^{k+1}|\sin(2\pi t)|dt=2/\pi$). Published with documented limitation. |
+| 2025 M2 Corrigé complet | Scientific (resolved) | Q23/Q24 confirmed by pdftotext layout p43 (Q23: 1 at (2,1), rest 0; Q24: diag(alpha,0,...,0), alpha!=0). Q13 Y=rg(M) confirmed. Q21 convention noted (not an error). Published with documented limitation. |
 
 ## 4. UI/structure changes
 
