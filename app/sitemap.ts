@@ -20,5 +20,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/physique` },
     ...(hasPublishedExercises ? [{ url: `${SITE_URL}/exercices` }] : []),
     ...(hasPublishedPovResources ? [{ url: `${SITE_URL}/pov` }] : []),
+    { url: `${SITE_URL}/ccp-enonces-corriges` },
   ];
 }

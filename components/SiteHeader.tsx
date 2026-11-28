@@ -11,6 +11,7 @@ const links = [
   { href: "/maths", label: "Mathématiques" },
   { href: "/physique", label: "Physique" },
   { href: "/exercices", label: "Exercices" },
+  { href: "/ccp-enonces-corriges", label: "CCP" },
   { href: "/pov", label: "POV" },
   { href: "/feedback", label: "Feedback" },
 ] as const;
