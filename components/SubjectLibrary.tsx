@@ -16,7 +16,7 @@ type Filter = "tous" | Contest;
 
 const filters: { id: Filter; label: string }[] = [
   { id: "tous", label: "Tous les chapitres" },
-  ...contests.map((contest) => ({ id: contest, label: contest })),
+  ...contests.map((contest) => ({ id: contest.id, label: contest.label })),
 ];
 
 /** Short factual summaries of the two maths categories, based on the PDFs present. */

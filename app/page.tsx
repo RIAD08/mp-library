@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { contests } from "@/data/placeholders";
+import { contests, getAvailableMathsDocumentCount } from "@/data/placeholders";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -12,6 +12,12 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default function Home() {
+  const mathsDocumentCount = getAvailableMathsDocumentCount();
+  const mathsDocumentLabel =
+    mathsDocumentCount === 0
+      ? "Aucun document disponible"
+      : `${mathsDocumentCount} document${mathsDocumentCount > 1 ? "s" : ""} disponible${mathsDocumentCount > 1 ? "s" : ""}`;
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-16">
       {/* Hero Section */}
@@ -115,7 +121,7 @@ export default function Home() {
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
                   <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-                  5 documents réels disponibles
+                  {mathsDocumentLabel}
                 </span>
                 <span className="text-xs font-medium text-muted">Programme MP / MP*</span>
               </div>
@@ -187,30 +193,35 @@ export default function Home() {
         </article>
       </section>
 
-      {/* Section : Concours ciblés */}
+            {/* Section : Concours ciblés */}
       <section aria-labelledby="concours-titre" className="mt-14">
         <h2 id="concours-titre" className="text-2xl font-bold tracking-tight text-heading">
           Préparation aux concours CPGE
         </h2>
         <p className="mt-1 text-sm text-muted">
-          Les ressources de la bibliothèque sont alignées avec les attentes des principaux concours scientifiques.
+          Ressources et repères liés aux concours suivis par les préparationnaires MP/MP*, selon les contenus effectivement publiés.
         </p>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {contests.map((contest) => (
-            <div
-              key={contest}
-              className="rounded-2xl border border-line bg-surface p-5 transition-all"
+            <Link
+              key={contest.id}
+              href={contest.href}
+              className="group rounded-2xl border border-line bg-surface p-5 transition-all hover:border-brand/40 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-brand"
             >
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold text-heading">{contest}</h3>
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-lg font-bold text-heading group-hover:text-brand transition-colors">{contest.label}</h3>
                 <span className="rounded-md border border-line px-2 py-0.5 text-[11px] font-semibold text-muted">
                   Filière MP
                 </span>
               </div>
-              <p className="mt-2 text-xs leading-5 text-muted">
-                Concours communs polytechniques et banques d&apos;épreuves associées.
+              <p className="mt-1 text-xs font-medium text-muted">{contest.fullLabel}</p>
+              <p className="mt-3 text-xs leading-5 text-muted">
+                {contest.description}
               </p>
-            </div>
+              <span className="mt-4 inline-flex text-xs font-semibold text-brand">
+                Voir les ressources →
+              </span>
+            </Link>
           ))}
         </div>
       </section>

@@ -14,9 +14,34 @@ export type MathCategory = "Analyse" | "Algèbre";
 export const fictionLabel = "Exemple fictif";
 export const courseLabel = "Cours";
 
-export const contests = ["CCP"] as const;
+export const contests = [
+  {
+    id: "CNC",
+    label: "CNC",
+    fullLabel: "Concours National Commun (Maroc)",
+    href: "/exercices",
+    description:
+      "Extraits et ressources CNC disponibles dans la banque d'exercices, selon les documents publiés.",
+  },
+  {
+    id: "CCINP",
+    label: "CCINP",
+    fullLabel: "Concours Commun INP (France)",
+    href: "/exercices",
+    description:
+      "Extraits et ressources CCINP disponibles dans la banque d'exercices, selon les documents publiés.",
+  },
+  {
+    id: "CCP",
+    label: "CCP",
+    fullLabel: "Concours Communs Polytechniques (France)",
+    href: "/ccp-enonces-corriges",
+    description:
+      "Section dédiée avec énoncés officiels (liens CCINP) et corrigés originaux MP Library publiés lorsque vérifiés.",
+  },
+] as const;
 
-export type Contest = (typeof contests)[number];
+export type Contest = (typeof contests)[number]["id"];
 export type SubjectId = "maths" | "physique";
 export type DocumentKind = "Cours" | "Résumé" | "Exercice" | "Correction";
 
@@ -352,4 +377,15 @@ export const chapters: LibraryChapter[] = [
 
 export function getChaptersBySubject(subject: SubjectId) {
   return chapters.filter((chapter) => chapter.subject === subject);
+}
+
+/**
+ * Nombre de documents Maths réellement disponibles (source de vérité : catalogue).
+ * Exclut les chapitres fictifs et les documents sans lien/fichier.
+ */
+export function getAvailableMathsDocumentCount(): number {
+  return getChaptersBySubject("maths")
+    .filter((chapter) => !chapter.fictional)
+    .flatMap((chapter) => chapter.documents)
+    .filter((doc) => Boolean(doc.href || doc.fileName)).length;
 }
