@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { BreadcrumbJsonLd } from "@/components/BreadcrumbJsonLd";
 import { SubjectLibrary } from "@/components/SubjectLibrary";
+import { physiqueCourses } from "@/data/physique-courses";
 import {
   courseLabel,
   getChaptersBySubject,
   type SubjectId,
 } from "@/data/placeholders";
+
+const physiqueCourseCount = physiqueCourses.length;
 
 const copy: Record<
   SubjectId,
@@ -17,16 +20,16 @@ const copy: Record<
     intro:
       "Les documents de Mathématiques sont organisés en deux catégories : Algèbre et Analyse. Chaque fiche de révision peut être consultée dans le navigateur ou téléchargée.",
     filters:
-      "Les boutons Algèbre et Analyse filtrent par catégorie. Le filtre CCP ne présente que les documents dont la préparation CCP est attestée par le contenu du PDF.",
+      "Les boutons Algèbre et Analyse filtrent par catégorie. Utilisez la recherche pour retrouver rapidement une fiche ou un chapitre.",
     fictional: false,
   },
   physique: {
     eyebrow: courseLabel,
     title: "Physique",
     intro:
-      "27 cours de physique au format PDF. Chaque document peut être consulté dans le navigateur ou téléchargé.",
+      `${physiqueCourseCount} cours de physique au format PDF. Chaque document peut être consulté dans le navigateur ou téléchargé.`,
     filters:
-      "Ces cours couvrent l'intégralité du programme général. Le filtre Tous affiche l'ensemble des 27 chapitres.",
+      `Ces cours couvrent l'intégralité du programme général. Utilisez la recherche pour retrouver rapidement un chapitre parmi les ${physiqueCourseCount} cours disponibles.`,
     fictional: false,
   },
 };

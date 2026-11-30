@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { physiqueCourses } from "@/data/physique-courses";
 import { contests, getAvailableMathsDocumentCount } from "@/data/placeholders";
 import { pageMetadata } from "@/lib/seo";
+
+const physiqueCourseCount = physiqueCourses.length;
 
 export const metadata: Metadata = pageMetadata({
   title: "CPGE Library — Cours et fiches CPGE MP/MP* au Maroc",
   description:
-    "Bibliothèque gratuite pour les étudiants marocains en CPGE MP/MP* : 27 cours de physique et des fiches de maths (analyse, algèbre) en PDF, sans inscription.",
+    `Bibliothèque gratuite pour les étudiants marocains en CPGE MP/MP* : ${physiqueCourseCount} cours de physique et des fiches de maths (analyse, algèbre) en PDF, sans inscription.`,
   path: "/",
   absoluteTitle: true,
 });
@@ -39,7 +42,7 @@ export default function Home() {
             href="/physique"
             className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-5 text-sm font-semibold text-on-brand shadow-sm transition-all hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-brand"
           >
-            Explorer la Physique (27 cours)
+            {`Explorer la Physique (${physiqueCourseCount} cours)`}
           </Link>
           <Link
             href="/maths"
@@ -63,7 +66,7 @@ export default function Home() {
               Transparence sur les ressources disponibles
             </h2>
             <p className="mt-1 text-sm leading-6 text-muted">
-              La section <strong className="text-foreground">Physique</strong> propose 27 cours
+              La section <strong className="text-foreground">Physique</strong> propose {physiqueCourseCount} cours
               complets au format PDF, téléchargeables et consultables. La section{" "}
               <strong className="text-foreground">Mathématiques</strong> propose des documents
               réels au format PDF, et d’autres chapitres seront ajoutés progressivement.
@@ -92,7 +95,7 @@ export default function Home() {
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand dark:bg-brand/20 dark:text-accent">
                   <span className="h-1.5 w-1.5 rounded-full bg-brand dark:bg-accent" />
-                  27 cours réels disponibles
+                  {physiqueCourseCount} cours réels disponibles
                 </span>
                 <span className="text-xs font-medium text-muted">Programme MP</span>
               </div>

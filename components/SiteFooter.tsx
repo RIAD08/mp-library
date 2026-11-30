@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ConsentSettingsButton } from "@/components/ConsentSettingsButton";
 import { CpgeLogo } from "@/components/CpgeLogo";
+import { physiqueCourses } from "@/data/physique-courses";
 
 export function SiteFooter() {
   return (
@@ -34,7 +35,7 @@ export function SiteFooter() {
                   href="/physique"
                   className="text-muted transition-colors hover:text-brand"
                 >
-                  Physique (27 cours officiels)
+                  {`Physique (${physiqueCourses.length} cours)`}
                 </Link>
               </li>
               <li>

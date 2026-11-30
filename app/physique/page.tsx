@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { SubjectPage } from "@/components/SubjectPage";
+import { physiqueCourses } from "@/data/physique-courses";
 import { pageMetadata } from "@/lib/seo";
 
+const physiqueCourseCount = physiqueCourses.length;
+
 export const metadata: Metadata = pageMetadata({
-  title: "Cours de physique CPGE MP/MP* — 27 cours PDF",
+  title: `Cours de physique CPGE MP/MP* — ${physiqueCourseCount} cours PDF`,
   description:
-    "27 cours de physique pour la CPGE MP/MP* au Maroc : mécanique, électromagnétisme, optique, thermodynamique et physique quantique, en PDF.",
+    `${physiqueCourseCount} cours de physique pour la CPGE MP/MP* au Maroc : mécanique, électromagnétisme, optique, thermodynamique et physique quantique, en PDF.`,
   path: "/physique",
 });
 

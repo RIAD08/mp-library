@@ -1,5 +1,5 @@
 /**
- * Catalogue des 27 cours de physique réellement publiés dans
+ * Catalogue des cours de physique réellement publiés dans
  * `public/documents/physique/`.
  *
  * Chaque entrée associe explicitement un fichier PDF à son intitulé affiché.

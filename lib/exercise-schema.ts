@@ -131,7 +131,7 @@ export function findExerciseSchemaIssues(
       !isOneOf(item.category, taxonomy.physicsChapters)
     ) {
       push(
-        `catégorie « ${String(item.category)} » invalide pour la matière « physique » (chapitre absent du catalogue des 27 cours).`,
+        `catégorie « ${String(item.category)} » invalide pour la matière « physique » (chapitre absent du catalogue des cours de physique publiés).`,
       );
     }
 

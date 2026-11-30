@@ -211,7 +211,6 @@ export default function CcpEnoncesCorrigesPage() {
           <li>Corrections originales MP Library, <strong className="text-foreground">non officielles</strong>, non affiliées à CCINP.</li>
           <li>Re-dérivation indépendante complète non effectuée ; inspection visuelle rendue des PDF non réalisée par le modèle.</li>
           <li>Ambiguïtés source résolues/documentées : 2025 M1 Q11b (formule confirmée par extraction layout p8, valeur absolue déduite par cohérence mathématique) ; 2025 M2 Q23/Q24 (formes matricielles confirmées par extraction layout p43), Q13/Q21 (notation/convention confirmées). Ambiguïté résiduelle signalée : 2026 M2 Q15 (artefact d&apos;encodage, interprétation standard).</li>
-          <li>Re-dérivation indépendante complète non effectuée ; inspection visuelle rendue des PDF non réalisée par le modèle. Les corrections publiées restent des corrigés originaux non officiels.</li>
           <li>Énoncés : liens officiels CCINP uniquement, aucun hébergement par MP Library sans autorisation expresse.</li>
         </ul>
       </section>

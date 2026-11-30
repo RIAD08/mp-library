@@ -90,7 +90,7 @@ describe("findExerciseSchemaIssues", () => {
     const messages = messagesFor([validPhysicsExercise({ category: "Analyse" })]);
     assert.equal(messages.length, 1);
     assert.match(messages[0], /physique/);
-    assert.match(messages[0], /catalogue des 27 cours/);
+    assert.match(messages[0], /catalogue des cours de physique publiés/);
   });
 
   test("chapitre de physique inexistant refusé", () => {
