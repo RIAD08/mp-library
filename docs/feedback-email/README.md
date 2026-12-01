@@ -246,7 +246,7 @@ The call is awaited so `emailSent` stays accurate (decision #2). The webhook has
     ```
 
 11. Verify:
-    - Open `https://mp-library-riad08.vercel.app/feedback`, send one test feedback.
+    - Open `https://mp-library-omega.vercel.app/feedback`, send one test feedback.
     - The confirmation message appears immediately.
     - The email arrives at `hourmatriad07@gmail.com` with type, name, email, message and Casablanca date.
     - In Neon: `email_status = 'sent'`, `email_error = null`.

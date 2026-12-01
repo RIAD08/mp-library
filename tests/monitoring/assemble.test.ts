@@ -38,7 +38,7 @@ function report(sections?: Section[], facts: Record<string, string | number | bo
   return assembleReport({
     startedAt: new Date("2026-11-19T06:00:00.000Z"),
     mode: "daily",
-    target: "https://mp-library-riad08.vercel.app",
+    target: "https://mp-library-omega.vercel.app",
     sections: sections ?? ALL_SECTIONS.map((id) => section(id, check("OK"))),
     facts,
     durationMs: 3_400,
@@ -197,7 +197,7 @@ describe("assemblage : mode test", () => {
     const value = assembleReport({
       startedAt: new Date("2026-11-19T06:00:00.000Z"),
       mode: "test",
-      target: "https://mp-library-riad08.vercel.app",
+      target: "https://mp-library-omega.vercel.app",
       sections: ALL_SECTIONS.map((id) => section(id, check("OK"))),
       facts: {},
       durationMs: 10,

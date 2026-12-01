@@ -23,7 +23,7 @@ le **20 novembre 2026 à 10:03 Africa/Casablanca**, sur un poste **sans aucun se
 - Date locale : 2026-11-20 10:03 (Africa/Casablanca)
 - Généré le : 2026-11-20T10:03:05.237Z
 - Durée de la collecte : 1,7 s
-- Cible : https://mp-library-riad08.vercel.app
+- Cible : https://mp-library-omega.vercel.app
 - Mode : quotidien
 
 ## 1. Résumé exécutif

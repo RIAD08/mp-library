@@ -44,7 +44,7 @@ jobs:
     # must never see a token. Secrets are scoped to the steps that use them.
     env:
       GITHUB_EVENT_NAME: ${{ github.event_name }}
-      REPORT_TARGET_URL: ${{ vars.REPORT_TARGET_URL || 'https://mp-library-riad08.vercel.app' }}
+      REPORT_TARGET_URL: ${{ vars.REPORT_TARGET_URL || 'https://mp-library-omega.vercel.app' }}
       REPORT_TO_EMAIL: ${{ vars.REPORT_TO_EMAIL || 'hourmatriad07@gmail.com' }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID || 'prj_ZjGjgE9I5daEP0ro62TJhrqxNnPs' }}
       VERCEL_TEAM_SLUG: ${{ vars.VERCEL_TEAM_SLUG || 'riad08' }}

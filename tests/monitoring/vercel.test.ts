@@ -6,14 +6,14 @@ import { sectionStatus } from "../../scripts/report/status.ts";
 import type { Section } from "../../scripts/report/types.ts";
 import { jsonResponse, type Route, routedFetch } from "./fetch-mock.ts";
 
-const TARGET = "https://mp-library-riad08.vercel.app";
+const TARGET = "https://mp-library-omega.vercel.app";
 
 function routes(overrides: Partial<Record<string, () => Response>> = {}): Route[] {
   const base: Route[] = [
     {
       match: "/domains",
       response: () =>
-        jsonResponse([{ name: "mp-library-riad08.vercel.app", verified: true }]),
+        jsonResponse([{ name: "mp-library-omega.vercel.app", verified: true }]),
     },
     { match: "/v9/projects/prj_test", response: () => jsonResponse({ name: "mp-library", framework: "nextjs" }) },
     {

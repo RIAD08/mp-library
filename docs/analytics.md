@@ -69,7 +69,7 @@ envoyé, afin d'éviter un double comptage avec la mesure améliorée.
 ## 5. Configuration Google Analytics
 
 1. Propriété GA4 → **Admin → Data streams →** flux web du site.
-2. Vérifier que l'URL correspond à `https://mp-library-riad08.vercel.app`.
+2. Vérifier que l'URL correspond à `https://mp-library-omega.vercel.app`.
 3. **Enhanced measurement** : activer « Page views » (désactivé de fait par
    `send_page_view: false`, les pages vues manuelles restant comptées),
    « Scrolls », « Outbound clicks », « Site search » selon besoin, et surtout

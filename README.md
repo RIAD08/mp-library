@@ -1,4 +1,4 @@
-# CPGE Library
+# CPGE MP Library
 
 Bibliothèque scientifique libre et gratuite pour les étudiants marocains en CPGE (filières MP et MP*).
 

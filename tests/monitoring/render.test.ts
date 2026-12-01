@@ -34,7 +34,7 @@ function buildReport(detail = "Tout va bien"): ReturnType<typeof assembleReport>
   return assembleReport({
     startedAt: new Date("2026-11-19T06:00:00.000Z"),
     mode: "daily",
-    target: "https://mp-library-riad08.vercel.app",
+    target: "https://mp-library-omega.vercel.app",
     sections: SECTIONS.map((id) => ({
       id,
       title: id,
@@ -75,7 +75,7 @@ describe("rendu : objet du message", () => {
     const report = assembleReport({
       startedAt: new Date("2026-11-19T06:00:00.000Z"),
       mode: "daily",
-      target: "https://mp-library-riad08.vercel.app",
+      target: "https://mp-library-omega.vercel.app",
       sections: SECTIONS.map((id) => ({
         id,
         title: id,
@@ -105,7 +105,7 @@ describe("rendu : markdown", () => {
     const report = assembleReport({
       startedAt: new Date("2026-11-19T06:00:00.000Z"),
       mode: "daily",
-      target: "https://mp-library-riad08.vercel.app",
+      target: "https://mp-library-omega.vercel.app",
       sections: [
         {
           id: "site",
@@ -127,7 +127,7 @@ describe("rendu : markdown", () => {
     const report = assembleReport({
       startedAt: new Date("2026-11-19T06:00:00.000Z"),
       mode: "test",
-      target: "https://mp-library-riad08.vercel.app",
+      target: "https://mp-library-omega.vercel.app",
       sections: SECTIONS.map((id) => ({ id, title: id, checks: [check("OK")] })),
       facts: {},
       durationMs: 50,
@@ -159,7 +159,7 @@ describe("rendu : HTML", () => {
     const report = assembleReport({
       startedAt: new Date("2026-11-19T06:00:00.000Z"),
       mode: "daily",
-      target: "https://mp-library-riad08.vercel.app",
+      target: "https://mp-library-omega.vercel.app",
       sections: SECTIONS.map((id) => ({
         id,
         title: id,
