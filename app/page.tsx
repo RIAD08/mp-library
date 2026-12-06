@@ -7,7 +7,7 @@ import { pageMetadata } from "@/lib/seo";
 const physiqueCourseCount = physiqueCourses.length;
 
 export const metadata: Metadata = pageMetadata({
-  title: "CPGE Library — Cours et fiches CPGE MP/MP* au Maroc",
+  title: "CPGE MP Library — Cours et fiches CPGE MP/MP* au Maroc",
   description:
     `Bibliothèque gratuite pour les étudiants marocains en CPGE MP/MP* : ${physiqueCourseCount} cours de physique et des fiches de maths (analyse, algèbre) en PDF, sans inscription.`,
   path: "/",
@@ -33,7 +33,7 @@ export default function Home() {
           L&apos;excellence académique pour les préparationnaires
         </h1>
         <p className="mt-4 text-lg leading-8 text-muted">
-          <strong className="text-foreground font-semibold">CPGE Library</strong> rassemble
+          <strong className="text-foreground font-semibold">CPGE MP Library</strong> rassemble
           les cours, les résumés et les fiches de révision pour les étudiants
           marocains en classes préparatoires. Un accès 100% libre, gratuit et sans distraction.
         </p>
@@ -233,7 +233,7 @@ export default function Home() {
       <section aria-labelledby="mission-titre" className="mt-14">
         <div className="rounded-2xl border border-line bg-surface-alt/70 p-6 sm:p-8">
           <h2 id="mission-titre" className="text-2xl font-bold tracking-tight text-heading">
-            L&apos;esprit CPGE Library
+            L&apos;esprit CPGE MP Library
           </h2>
           <div className="mt-6 grid gap-6 sm:grid-cols-3">
             <div>
