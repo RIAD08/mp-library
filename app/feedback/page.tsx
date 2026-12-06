@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata: Metadata = pageMetadata({
   title: "Votre avis sur la bibliothèque",
   description:
-    "Partagez votre opinion, vos suggestions ou signalez un problème sur CPGE Library. Chaque retour aide à améliorer la bibliothèque des préparationnaires MP/MP*.",
+    "Partagez votre opinion, vos suggestions ou signalez un problème sur CPGE MP Library. Chaque retour aide à améliorer la bibliothèque des préparationnaires MP/MP*.",
   path: "/feedback",
   // Page utilitaire : accessible aux visiteurs et suivie, mais exclue de l'index.
   index: false,
@@ -60,7 +60,7 @@ export default function FeedbackPage() {
             <p className="mt-1 text-sm leading-6 text-muted">
               Vos informations personnelles (nom, email) sont facultatives et ne
               seront jamais partagées ni utilisées à des fins commerciales.
-              Votre message est uniquement destiné à améliorer CPGE Library.
+              Votre message est uniquement destiné à améliorer CPGE MP Library.
             </p>
           </div>
         </div>

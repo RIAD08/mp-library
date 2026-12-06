@@ -117,7 +117,7 @@ Identifiants par défaut (déjà dans le code) :
 
 Recommandations de couverture :
 
-- un monitor HTTPS sur `https://mp-library-riad08.vercel.app/` ;
+- un monitor HTTPS sur `https://mp-library-omega.vercel.app/` ;
 - un monitor sur `/api/health` **après** son déploiement ;
 - intervalle 5 min, alertes email activées.
 
@@ -243,7 +243,7 @@ Limites assumées :
 
 | Variable | Défaut |
 |---|---|
-| `REPORT_TARGET_URL` | `https://mp-library-riad08.vercel.app` |
+| `REPORT_TARGET_URL` | `https://mp-library-omega.vercel.app` |
 | `REPORT_TO_EMAIL` | `hourmatriad07@gmail.com` |
 | `VERCEL_PROJECT_ID` | `prj_ZjGjgE9I5daEP0ro62TJhrqxNnPs` |
 | `VERCEL_TEAM_SLUG` | `riad08` |

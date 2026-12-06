@@ -8,7 +8,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata: Metadata = pageMetadata({
   title: "POV — Ressources complémentaires CPGE MP/MP*",
   description:
-    "POV, l'espace indépendant de CPGE Library pour des contenus complémentaires et de nouveaux formats destinés aux préparationnaires MP/MP*.",
+    "POV, l'espace indépendant de CPGE MP Library pour des contenus complémentaires et de nouveaux formats destinés aux préparationnaires MP/MP*.",
   path: "/pov",
   // Page d'attente tant qu'aucune ressource réelle n'est publiée : elle reste
   // explorable (`follow`) mais n'est pas indexée. Le drapeau repasse à `true`

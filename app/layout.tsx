@@ -17,8 +17,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: SITE_NAME,
   title: {
-    default: "CPGE Library — Cours et fiches CPGE MP/MP* au Maroc",
-    template: "%s · CPGE Library",
+    default: "CPGE MP Library — Cours et fiches CPGE MP/MP* au Maroc",
+    template: "%s · CPGE MP Library",
   },
   description: SITE_DESCRIPTION,
   icons: {

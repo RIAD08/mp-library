@@ -80,11 +80,11 @@ export function CpgeLogo({
       <CpgeLogoIcon className="h-9 w-9 shrink-0 text-brand transition-transform hover:scale-105 sm:h-10 sm:w-10" />
       <div className="flex flex-col">
         <span className="text-lg font-bold tracking-tight text-heading leading-tight sm:text-xl">
-          CPGE <span className="text-accent font-semibold">Library</span>
+          CPGE MP <span className="text-accent font-semibold">Library</span>
         </span>
         {!compact && (
           <span className="hidden text-[11px] font-medium tracking-wide uppercase text-muted sm:block">
-            Bibliothèque CPGE · Maroc
+            CPGE MP Library · Maroc
           </span>
         )}
       </div>

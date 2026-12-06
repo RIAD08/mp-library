@@ -7,7 +7,7 @@ import { sectionStatus } from "../../scripts/report/status.ts";
 import type { Section } from "../../scripts/report/types.ts";
 import { emptyResponse } from "./fetch-mock.ts";
 
-const BASE = "https://mp-library-riad08.vercel.app";
+const BASE = "https://mp-library-omega.vercel.app";
 
 function feedbackFetch(methods: string[]): FetchLike {
   return async (input, init) => {

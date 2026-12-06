@@ -81,7 +81,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-line pt-6 text-xs text-muted sm:flex-row">
-          <p>© 2026 CPGE Library · Développé pour les préparationnaires du Maroc.</p>
+          <p>© 2026 CPGE MP Library · Développé pour les préparationnaires du Maroc.</p>
           <p className="flex items-center gap-4">
             <Link href="/feedback" className="transition-colors hover:text-brand">
               Votre avis

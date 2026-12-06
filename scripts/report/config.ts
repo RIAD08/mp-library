@@ -30,7 +30,7 @@ export type ReportConfig = {
   dedupeKey: string;
 };
 
-export const DEFAULT_TARGET_URL = "https://mp-library-riad08.vercel.app";
+export const DEFAULT_TARGET_URL = "https://mp-library-omega.vercel.app";
 export const DEFAULT_GITHUB_REPO = "RIAD08/mp-library";
 export const DEFAULT_VERCEL_PROJECT_ID = "prj_ZjGjgE9I5daEP0ro62TJhrqxNnPs";
 export const DEFAULT_VERCEL_TEAM_SLUG = "riad08";
