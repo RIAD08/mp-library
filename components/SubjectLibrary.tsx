@@ -4,8 +4,6 @@ import { useMemo, useState } from "react";
 import { ChapterCard } from "@/components/ChapterCard";
 import { SearchBar } from "@/components/SearchBar";
 import {
-  contests,
-  type Contest,
   type LibraryChapter,
   type SubjectId,
   type MathCategory,
@@ -13,13 +11,6 @@ import {
 import { normalizeSearchText } from "@/data/search-index";
 
 type CollectionTab = "cours" | "resumes";
-
-type Filter = "tous" | Contest;
-
-const filters: { id: Filter; label: string }[] = [
-  { id: "tous", label: "Tous les chapitres" },
-  ...contests.map((contest) => ({ id: contest.id, label: contest.label })),
-];
 
 /** Short factual summaries of the two maths categories, based on the PDFs present. */
 const mathCategoryIntros: Record<MathCategory, string> = {
@@ -40,7 +31,7 @@ function countLabel(count: number, fictional: boolean, subject?: SubjectId) {
     if (subject === "maths") {
       return "Aucun document disponible pour cette sélection pour le moment.";
     }
-    return "Aucun document pour ce filtre. Les cours essentiels et les résumés restent visibles sous « Tous les chapitres ».";
+    return "Aucun document disponible pour cette sélection pour le moment.";
   }
   if (count === 1) {
     return "1 document disponible.";
@@ -57,7 +48,6 @@ export function SubjectLibrary({
   fictional: boolean;
   subject: SubjectId;
 }) {
-  const [filter, setFilter] = useState<Filter>("tous");
   // Onglets « Cours » / « Résumés » : chaque collection a sa propre recherche.
   const [collection, setCollection] = useState<CollectionTab>("cours");
   const [queries, setQueries] = useState<Record<CollectionTab, string>>({
@@ -105,16 +95,7 @@ export function SubjectLibrary({
             return tokens.every((token) => haystack.includes(token));
           });
 
-    // Contest filter
-    let filtered: LibraryChapter[] =
-      filter === "tous"
-        ? searched
-        : searched
-            .map((ch) => ({
-              ...ch,
-              documents: ch.documents.filter((doc) => doc.contest === filter),
-            }))
-            .filter((ch) => ch.documents.length > 0);
+    let filtered: LibraryChapter[] = searched;
 
     // Category filter: maths résumés only (les essentiels n'ont pas de catégorie)
     if (subject === "maths" && collection === "resumes" && category !== "tous") {
@@ -125,7 +106,6 @@ export function SubjectLibrary({
     collection,
     essentialChaptersAll,
     resumeChaptersAll,
-    filter,
     category,
     subject,
     query,
@@ -178,30 +158,9 @@ export function SubjectLibrary({
         }
       />
 
-      {/* Filters bar */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div role="group" aria-label={fictional ? "Filtrer les documents d'exemple par concours" : "Filtrer les cours"} className="flex flex-wrap items-center gap-1.5">
-          {filters.map((item) => {
-            const selected = filter === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => setFilter(item.id)}
-                className={`min-h-9 rounded-lg px-3.5 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-brand ${
-                  selected ? "bg-brand text-on-brand shadow-xs" : "border border-line bg-surface text-foreground/80 hover:bg-surface-alt hover:text-foreground"
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-        <p aria-live="polite" className="text-xs font-medium text-muted">
-          {countLabel(documentCount, fictional, subject)}
-        </p>
-      </div>
+      <p aria-live="polite" className="text-xs font-medium text-muted">
+        {countLabel(documentCount, fictional, subject)}
+      </p>
 
       {/* Category tabs – only for Mathématiques résumés */}
       {subject === "maths" && collection === "resumes" && (
@@ -230,20 +189,15 @@ export function SubjectLibrary({
         <div className="mt-8 rounded-2xl border border-dashed border-line bg-surface p-8 text-center">
           <p className="text-sm font-medium text-foreground">
             {fictional
-              ? "Aucun document d'exemple pour ce filtre."
-              : subject === "maths"
-                ? "Aucun document disponible pour cette sélection pour le moment."
-                : "Aucun cours classé spécifiquement sous ce concours."}
+              ? "Aucun document d'exemple pour cette recherche."
+              : "Aucun document disponible pour cette sélection pour le moment."}
           </p>
           <p className="mt-1 text-xs text-muted">
-            {fictional
-              ? "Cliquez sur Tous les chapitres pour afficher l'ensemble du contenu de démonstration."
-              : "Utilisez le bouton ci-dessous pour réinitialiser la recherche et les filtres de cet onglet."}
+            Utilisez le bouton ci-dessous pour réinitialiser la recherche et les filtres de cet onglet.
           </p>
           <button
             type="button"
             onClick={() => {
-              setFilter("tous");
               setCategory("tous");
               setQuery("");
             }}

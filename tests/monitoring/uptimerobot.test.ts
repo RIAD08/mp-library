@@ -6,7 +6,7 @@ import { sectionStatus } from "../../scripts/report/status.ts";
 import type { Section } from "../../scripts/report/types.ts";
 import { jsonResponse } from "./fetch-mock.ts";
 
-const TARGET = "https://mp-library-riad08.vercel.app";
+const TARGET = "https://mp-library-omega.vercel.app";
 
 function receiver(monitors: unknown[]): Response {
   return jsonResponse({ stat: "ok", monitors });

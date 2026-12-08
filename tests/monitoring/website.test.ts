@@ -22,9 +22,9 @@ const SECURITY_HEADERS: Record<string, string> = {
 
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://mp-library-riad08.vercel.app/</loc></url>
-  <url><loc>https://mp-library-riad08.vercel.app/exercices</loc></url>
-  <url><loc>https://mp-library-riad08.vercel.app/maths</loc></url>
+  <url><loc>https://mp-library-omega.vercel.app/</loc></url>
+  <url><loc>https://mp-library-omega.vercel.app/exercices</loc></url>
+  <url><loc>https://mp-library-omega.vercel.app/maths</loc></url>
 </urlset>`;
 
 function pathFetch(routes: Record<string, () => Response>): FetchLike {
@@ -50,7 +50,7 @@ function healthyRoutes(): Record<string, () => Response> {
     "/documents/a.pdf": () =>
       emptyResponse(200, { "content-type": "application/pdf", "content-length": "1024" }),
     "/robots.txt": () =>
-      textResponse("User-agent: *\nAllow: /\nSitemap: https://mp-library-riad08.vercel.app/sitemap.xml\n", 200),
+      textResponse("User-agent: *\nAllow: /\nSitemap: https://mp-library-omega.vercel.app/sitemap.xml\n", 200),
   };
 }
 
@@ -66,9 +66,9 @@ describe("site : analyse du sitemap et échantillonnage", () => {
   test("extrait les URL du sitemap", () => {
     const urls = parseSitemapUrls(SITEMAP);
     assert.deepEqual(urls, [
-      "https://mp-library-riad08.vercel.app/",
-      "https://mp-library-riad08.vercel.app/exercices",
-      "https://mp-library-riad08.vercel.app/maths",
+      "https://mp-library-omega.vercel.app/",
+      "https://mp-library-omega.vercel.app/exercices",
+      "https://mp-library-omega.vercel.app/maths",
     ]);
   });
 
@@ -88,7 +88,7 @@ describe("site : analyse du sitemap et échantillonnage", () => {
 describe("site : collecte saine", () => {
   test("toutes les pages, en-têtes, santé et PDF sont conformes", async () => {
     const output = await collectWebsite({
-      baseUrl: "https://mp-library-riad08.vercel.app",
+      baseUrl: "https://mp-library-omega.vercel.app",
       fetchImpl: pathFetch(healthyRoutes()),
       pdfPaths: ["/documents/a.pdf"],
       tlsChecker: TLS_OK,
@@ -115,7 +115,7 @@ describe("site : collecte saine", () => {
     };
 
     await collectWebsite({
-      baseUrl: "https://mp-library-riad08.vercel.app",
+      baseUrl: "https://mp-library-omega.vercel.app",
       fetchImpl,
       pdfPaths: [],
       tlsChecker: TLS_OK,
@@ -133,7 +133,7 @@ describe("site : Bot Protection", () => {
   test("un challenge 429 est classé BLOCKED, jamais CRITICAL", async () => {
     const challenged = () => textResponse("challenge", 429, { "x-vercel-mitigated": "challenge" });
     const output = await collectWebsite({
-      baseUrl: "https://mp-library-riad08.vercel.app",
+      baseUrl: "https://mp-library-omega.vercel.app",
       fetchImpl: pathFetch({
         "/": challenged,
         "/exercices": challenged,
@@ -168,7 +168,7 @@ describe("site : indisponibilités", () => {
     for (const key of ["/", "/exercices", "/maths", "/feedback"]) routes[key] = broken;
 
     const output = await collectWebsite({
-      baseUrl: "https://mp-library-riad08.vercel.app",
+      baseUrl: "https://mp-library-omega.vercel.app",
       fetchImpl: pathFetch(routes),
       pdfPaths: [],
       tlsChecker: TLS_OK,
@@ -185,7 +185,7 @@ describe("site : indisponibilités", () => {
     routes["/"] = () => textResponse("<html></html>", 200, { "x-frame-options": "DENY" });
 
     const output = await collectWebsite({
-      baseUrl: "https://mp-library-riad08.vercel.app",
+      baseUrl: "https://mp-library-omega.vercel.app",
       fetchImpl: pathFetch(routes),
       pdfPaths: [],
       tlsChecker: TLS_OK,
@@ -203,7 +203,7 @@ describe("site : indisponibilités", () => {
     routes["/api/health"] = () => textResponse("not found", 404);
 
     const output = await collectWebsite({
-      baseUrl: "https://mp-library-riad08.vercel.app",
+      baseUrl: "https://mp-library-omega.vercel.app",
       fetchImpl: pathFetch(routes),
       pdfPaths: [],
       tlsChecker: TLS_OK,
@@ -222,7 +222,7 @@ describe("site : indisponibilités", () => {
     routes["/api/health"] = () => jsonResponse({ status: "unavailable" }, 503);
 
     const output = await collectWebsite({
-      baseUrl: "https://mp-library-riad08.vercel.app",
+      baseUrl: "https://mp-library-omega.vercel.app",
       fetchImpl: pathFetch(routes),
       pdfPaths: [],
       tlsChecker: TLS_OK,
@@ -239,7 +239,7 @@ describe("site : indisponibilités", () => {
     routes["/documents/a.pdf"] = () => textResponse("not found", 404);
 
     const output = await collectWebsite({
-      baseUrl: "https://mp-library-riad08.vercel.app",
+      baseUrl: "https://mp-library-omega.vercel.app",
       fetchImpl: pathFetch(routes),
       pdfPaths: ["/documents/a.pdf"],
       tlsChecker: TLS_OK,
@@ -255,7 +255,7 @@ describe("site : indisponibilités", () => {
 describe("site : certificat TLS", () => {
   test("un certificat expirant bientôt est CRITICAL", async () => {
     const output = await collectWebsite({
-      baseUrl: "https://mp-library-riad08.vercel.app",
+      baseUrl: "https://mp-library-omega.vercel.app",
       fetchImpl: pathFetch(healthyRoutes()),
       pdfPaths: [],
       tlsChecker: async () => ({ validTo: null, daysLeft: 5, issuer: "Test CA", error: null }),
@@ -268,7 +268,7 @@ describe("site : certificat TLS", () => {
 
   test("un certificat expiré est CRITICAL avec conseil de renouvellement", async () => {
     const output = await collectWebsite({
-      baseUrl: "https://mp-library-riad08.vercel.app",
+      baseUrl: "https://mp-library-omega.vercel.app",
       fetchImpl: pathFetch(healthyRoutes()),
       pdfPaths: [],
       tlsChecker: async () => ({
@@ -290,7 +290,7 @@ describe("site : certificat TLS", () => {
 
   test("une vérification TLS impossible est WARNING", async () => {
     const output = await collectWebsite({
-      baseUrl: "https://mp-library-riad08.vercel.app",
+      baseUrl: "https://mp-library-omega.vercel.app",
       fetchImpl: pathFetch(healthyRoutes()),
       pdfPaths: [],
       tlsChecker: async () => ({ validTo: null, daysLeft: 0, issuer: null, error: "ENOTFOUND" }),

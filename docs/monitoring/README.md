@@ -136,7 +136,7 @@ Seuls les **noms** sont documentés ici ; les valeurs ne doivent jamais être co
 
 | Variable | Usage |
 |---|---|
-| `REPORT_TARGET_URL` | URL de production (défaut : `https://mp-library-riad08.vercel.app`) |
+| `REPORT_TARGET_URL` | URL de production (défaut : `https://mp-library-omega.vercel.app`) |
 | `REPORT_GITHUB_REPO` / `GITHUB_REPOSITORY` | Dépôt surveillé |
 | `GITHUB_TOKEN` | Fourni automatiquement par GitHub Actions |
 | `VERCEL_TOKEN` | Jeton Vercel rôle Viewer |

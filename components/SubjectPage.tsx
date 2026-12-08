@@ -18,7 +18,7 @@ const copy: Record<
     intro:
       "Les documents de Mathématiques sont organisés en deux catégories : Algèbre et Analyse. Chaque fiche de révision peut être consultée dans le navigateur ou téléchargée.",
     filters:
-      "Les boutons Algèbre et Analyse filtrent par catégorie. Le filtre CCP ne présente que les documents dont la préparation CCP est attestée par le contenu du PDF.",
+      "Les boutons Algèbre et Analyse filtrent par catégorie. Utilisez la recherche pour retrouver rapidement une fiche ou un chapitre.",
     fictional: false,
   },
   physique: {

@@ -7,12 +7,16 @@ import type { NextConfig } from "next";
  * sur toutes les réponses HTTPS du domaine (vérifié en production), et le
  * dupliquer produirait deux valeurs concurrentes.
  *
- * La CSP autorise :
- * - les scripts inline indispensables à l'hydratation Next.js et à l'amorçage
- *   du Consent Mode v2 (aucun nonce possible avec des pages statiques) ;
- * - `googletagmanager.com` pour gtag.js et `google-analytics.com` pour les
- *   mesures : ces domaines ne sont contactés qu'après consentement explicite ;
- * - les styles inline générés par Tailwind/Next.
+ * CSP (AUD-003) :
+ * - `script-src` conserve `'unsafe-inline'` : requis par l'hydratation/RSC
+ *   Next.js sur pages statiques/prérendues (`cacheComponents`) et par les
+ *   scripts inline stables de thème/Consent Mode v2. Une CSP nonce par requête
+ *   forcerait un rendu dynamique incompatible avec l'architecture actuelle.
+ * - `script-src-attr 'none'` bloque les handlers d'événements inline HTML
+ *   (React n'en utilise pas).
+ * - `googletagmanager.com`/`google-analytics.com` ne sont utilisés qu'après
+ *   consentement explicite.
+ * - Les styles inline restent autorisés pour Tailwind/Next.
  *
  * Elle s'applique uniquement aux documents HTML : les PDF (`/documents/…`) et
  * les ressources statiques (`/_next/…`) en sont exclus pour ne jamais gêner
@@ -25,6 +29,7 @@ const contentSecurityPolicy = [
   "frame-ancestors 'none'",
   "object-src 'none'",
   "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com",
+  "script-src-attr 'none'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com",
   "font-src 'self' data:",

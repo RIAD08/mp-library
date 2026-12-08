@@ -29,7 +29,7 @@ export const mathParts = mathCategories;
 export type MathPart = MathCategory;
 
 /**
- * Parties de physique. Ce découpage regroupe les 27 chapitres existants sans
+ * Parties de physique. Ce découpage regroupe les chapitres existants sans
  * créer de nouveau chapitre : il sert uniquement au filtre « Partie ».
  */
 export const physicsParts = [
@@ -46,7 +46,7 @@ export type ExercisePart = MathPart | PhysicsPart;
 
 export type ExerciseFiliere = "MP" | "MP*";
 
-/** Chapitres de physique alignés sur les 27 cours réellement publiés. */
+/** Chapitres de physique alignés sur les cours réellement publiés. */
 export const physicsChapterTitles: PhysicsChapter[] = physiqueCourses.map(
   (course) => course.title,
 );
