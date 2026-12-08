@@ -58,12 +58,17 @@ export default function Home() {
             </div>
             <dl className="mt-8 grid max-w-xl grid-cols-3 gap-2 text-left">
               {[
-                { label: "Ressources", value: counts.total },
+                {
+                  label: "Ressources",
+                  value: counts.total,
+                  hint: "71 cours et résumés + 100 annales CCP référencées",
+                },
                 { label: "Cours essentiels", value: counts.maths.cours + counts.physique.cours },
                 { label: "Résumés de cours", value: counts.maths.resume + counts.physique.resume },
               ].map((stat) => (
                 <div
                   key={stat.label}
+                  title={"hint" in stat ? stat.hint : undefined}
                   className="rounded-xl border border-line bg-surface/80 px-3 py-2.5"
                 >
                   <dt className="text-[11px] font-medium text-muted">{stat.label}</dt>
