@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CpgeLogo } from "@/components/CpgeLogo";
 import { ThemeChoice } from "@/components/ThemeChoice";
@@ -11,13 +11,17 @@ const links = [
   { href: "/maths", label: "Mathématiques" },
   { href: "/physique", label: "Physique" },
   { href: "/exercices", label: "Exercices" },
-  { href: "/ccp-enonces-corriges", label: "CCP" },
+  { href: "/cartographie", label: "Cartographie" },
+  { href: "/ccp-enonces-corriges", label: "CCP énoncés et corrigés" },
+  { href: "/espace", label: "Mon espace" },
+  { href: "/parametres", label: "Paramètres" },
   { href: "/pov", label: "POV" },
   { href: "/feedback", label: "Feedback" },
 ] as const;
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [prevPathname, setPrevPathname] = useState(pathname);
 
@@ -25,6 +29,27 @@ export function SiteHeader() {
     setPrevPathname(pathname);
     setOpen(false);
   }
+
+  // Raccourci clavier Ctrl/Cmd+K → recherche globale (accueil)
+  useEffect(() => {
+    const onShortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        const input = document.getElementById("global-search-input");
+        if (input) {
+          input.scrollIntoView({ behavior: "smooth", block: "center" });
+          input.focus();
+        } else {
+          router.push("/#recherche-globale-titre");
+          window.setTimeout(() => {
+            document.getElementById("global-search-input")?.focus();
+          }, 700);
+        }
+      }
+    };
+    window.addEventListener("keydown", onShortcut);
+    return () => window.removeEventListener("keydown", onShortcut);
+  }, [router]);
 
   useEffect(() => {
     if (!open) return;
@@ -41,7 +66,7 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur-md transition-colors">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <div className="flex w-full items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <Link
           href="/"
           className="group rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
@@ -56,9 +81,9 @@ export function SiteHeader() {
             aria-label="Navigation principale"
             className={`${
               open ? "flex" : "hidden"
-            } absolute inset-x-0 top-full flex-col border-b border-line bg-surface px-4 py-4 shadow-lg lg:static lg:flex lg:flex-row lg:items-center lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none`}
+            } absolute inset-x-0 top-full flex-col border-b border-line bg-surface px-4 py-4 shadow-lg xl:static xl:flex xl:flex-row xl:items-center xl:gap-1 xl:border-0 xl:bg-transparent xl:p-0 xl:shadow-none`}
           >
-            <ul className="flex flex-col gap-1.5 lg:flex-row lg:items-center lg:gap-1">
+            <ul className="flex flex-col gap-1.5 xl:flex-row xl:items-center xl:gap-1">
               {links.map((link) => {
                 const active = pathname === link.href;
                 return (
@@ -81,7 +106,16 @@ export function SiteHeader() {
             </ul>
           </nav>
 
-          <div className="h-5 w-px bg-line hidden lg:block" aria-hidden="true" />
+          <Link
+            href="/#recherche-globale-titre"
+            aria-label="Aller à la recherche globale"
+            title="Recherche globale (Ctrl+K)"
+            className="hidden min-h-10 items-center rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-foreground/80 transition-colors hover:bg-surface-alt hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand md:inline-flex"
+          >
+            Recherche
+          </Link>
+
+          <div className="h-5 w-px bg-line hidden xl:block" aria-hidden="true" />
 
           {/* Theme Selector (3-states) */}
           <ThemeChoice />
@@ -89,7 +123,7 @@ export function SiteHeader() {
           {/* Mobile Menu Button */}
           <button
             type="button"
-            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-line bg-surface p-2 text-foreground hover:bg-background lg:hidden focus-visible:outline-2 focus-visible:outline-brand"
+            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-line bg-surface p-2 text-foreground hover:bg-background xl:hidden focus-visible:outline-2 focus-visible:outline-brand"
             aria-expanded={open}
             aria-controls="navigation-principale"
             aria-label={open ? "Fermer le menu de navigation" : "Ouvrir le menu de navigation"}

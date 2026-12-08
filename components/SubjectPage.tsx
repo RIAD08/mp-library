@@ -3,9 +3,10 @@ import { BreadcrumbJsonLd } from "@/components/BreadcrumbJsonLd";
 import { SubjectLibrary } from "@/components/SubjectLibrary";
 import {
   courseLabel,
-  getChaptersBySubject,
+  getSubjectLibraryChapters,
   type SubjectId,
 } from "@/data/placeholders";
+import { getLibraryCounts } from "@/data/search-index";
 
 const copy: Record<
   SubjectId,
@@ -24,15 +25,16 @@ const copy: Record<
     eyebrow: courseLabel,
     title: "Physique",
     intro:
-      "27 cours de physique au format PDF. Chaque document peut être consulté dans le navigateur ou téléchargé.",
+      "Cours essentiels de physique au format PDF, complétés par des résumés de cours distincts. Chaque document peut être consulté dans le navigateur ou téléchargé.",
     filters:
-      "Ces cours couvrent l'intégralité du programme général. Le filtre Tous affiche l'ensemble des 27 chapitres.",
+      "Ces cours essentiels couvrent l'intégralité du programme général. Le filtre Tous affiche les cours essentiels et les résumés de cours, présentés séparément ci-dessous.",
     fictional: false,
   },
 };
 
 export function SubjectPage({ subject }: { subject: SubjectId }) {
   const info = copy[subject];
+  const counts = getLibraryCounts();
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
@@ -70,8 +72,58 @@ export function SubjectPage({ subject }: { subject: SubjectId }) {
         <p className="mt-2 text-xs text-muted/80">{info.filters}</p>
       </div>
 
+      {subject === "maths" && (
+        <section
+          aria-labelledby="maths-types-documents-titre"
+          className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-6"
+        >
+          <h2
+            id="maths-types-documents-titre"
+            className="text-lg font-bold tracking-tight text-heading"
+          >
+            Résumés de cours et cours essentiels
+          </h2>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">
+            <strong className="text-foreground">Résumés de cours :</strong> les
+            fiches de l&apos;onglet « Résumés » ci-dessous (badge « Résumé »,
+            groupes Algèbre et Analyse) sont des documents de synthèse
+            consultables et téléchargeables.
+          </p>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">
+            <strong className="text-foreground">Cours essentiels :</strong> les{" "}
+            {counts.maths.cours} chapitres complets de Mathématiques de l&apos;onglet « Cours »
+            ci-dessous forment une collection distincte des résumés ; ils ne se
+            confondent pas avec ces fiches de synthèse.
+          </p>
+        </section>
+      )}
+
+      {subject === "physique" && (
+        <section
+          aria-labelledby="physique-types-documents-titre"
+          className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-6"
+        >
+          <h2
+            id="physique-types-documents-titre"
+            className="text-lg font-bold tracking-tight text-heading"
+          >
+            Cours essentiels et résumés de cours
+          </h2>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">
+            <strong className="text-foreground">Cours essentiels :</strong> les{" "}
+            {counts.physique.cours} cours complets de physique de l&apos;onglet « Cours » ci-dessous
+            (badge « Cours ») restent inchangés, consultables et téléchargeables.
+          </p>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">
+            <strong className="text-foreground">Résumés de cours :</strong> des
+            fiches de synthèse distinctes des cours complets, présentées dans
+            l&apos;onglet « Résumés » ci-dessous (badge « Résumé »).
+          </p>
+        </section>
+      )}
+
       <SubjectLibrary
-          chapters={getChaptersBySubject(subject)}
+          chapters={getSubjectLibraryChapters(subject)}
           fictional={info.fictional}
           subject={subject}
         />

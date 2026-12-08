@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ConsentSettingsButton } from "@/components/ConsentSettingsButton";
 import { CpgeLogo } from "@/components/CpgeLogo";
+import { physiqueCourses } from "@/data/physique-courses";
 
 export function SiteFooter() {
   return (
@@ -34,7 +35,7 @@ export function SiteFooter() {
                   href="/physique"
                   className="text-muted transition-colors hover:text-brand"
                 >
-                  Physique (27 cours officiels)
+                  Physique ({physiqueCourses.length} chapitres)
                 </Link>
               </li>
               <li>
@@ -71,7 +72,9 @@ export function SiteFooter() {
             </h3>
             <ul className="mt-3 space-y-2 text-sm text-muted">
 
-              <li>Concours Communs Polytechniques (CCP)</li>
+              <li>Concours National Commun (CNC — Maroc)</li>
+              <li>Concours Commun INP (CCINP — France)</li>
+              <li>Concours Communs Polytechniques (CCP — France)</li>
               <li className="text-xs text-muted/80 pt-1">
                 Programme officiel MP & MP*
               </li>
@@ -80,7 +83,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-line pt-6 text-xs text-muted sm:flex-row">
-          <p>© 2026 CPGE Library · Développé pour les préparationnaires du Maroc.</p>
+          <p>© 2026 CPGE MP Library · Développé pour les préparationnaires du Maroc.</p>
           <p className="flex items-center gap-4">
             <Link href="/feedback" className="transition-colors hover:text-brand">
               Votre avis

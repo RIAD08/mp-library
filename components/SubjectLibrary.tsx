@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Fuse from "fuse.js";
 import { ChapterCard } from "@/components/ChapterCard";
 import { SearchBar } from "@/components/SearchBar";
 import {
@@ -11,12 +10,15 @@ import {
   type SubjectId,
   type MathCategory,
 } from "@/data/placeholders";
+import { normalizeSearchText } from "@/data/search-index";
+
+type CollectionTab = "cours" | "resumes";
 
 type Filter = "tous" | Contest;
 
 const filters: { id: Filter; label: string }[] = [
   { id: "tous", label: "Tous les chapitres" },
-  ...contests.map((contest) => ({ id: contest, label: contest })),
+  ...contests.map((contest) => ({ id: contest.id, label: contest.label })),
 ];
 
 /** Short factual summaries of the two maths categories, based on the PDFs present. */
@@ -38,12 +40,12 @@ function countLabel(count: number, fictional: boolean, subject?: SubjectId) {
     if (subject === "maths") {
       return "Aucun document disponible pour cette sélection pour le moment.";
     }
-    return "Aucun cours pour ce filtre. Les 27 cours restent visibles sous « Tous les chapitres ».";
+    return "Aucun document pour ce filtre. Les cours essentiels et les résumés restent visibles sous « Tous les chapitres ».";
   }
   if (count === 1) {
-    return subject === "maths" ? "1 document disponible." : "1 cours disponible.";
+    return "1 document disponible.";
   }
-  return subject === "maths" ? `${count} documents disponibles.` : `${count} cours disponibles.`;
+  return `${count} documents disponibles.`;
 }
 
 export function SubjectLibrary({
@@ -56,20 +58,52 @@ export function SubjectLibrary({
   subject: SubjectId;
 }) {
   const [filter, setFilter] = useState<Filter>("tous");
-  const [query, setQuery] = useState("");
+  // Onglets « Cours » / « Résumés » : chaque collection a sa propre recherche.
+  const [collection, setCollection] = useState<CollectionTab>("cours");
+  const [queries, setQueries] = useState<Record<CollectionTab, string>>({
+    cours: "",
+    resumes: "",
+  });
+  const query = queries[collection];
+  const setQuery = (value: string) =>
+    setQueries((prev) => ({ ...prev, [collection]: value }));
   // Category filter for Mathématiques (Analyse / Algèbre). "tous" means no filter.
   const [category, setCategory] = useState<"tous" | MathCategory>("tous");
 
+  const essentialChaptersAll = useMemo(
+    () => chapters.filter((chapter) => chapter.kind !== "Résumé"),
+    [chapters],
+  );
+  const resumeChaptersAll = useMemo(
+    () => chapters.filter((chapter) => chapter.kind === "Résumé"),
+    [chapters],
+  );
+  const essentialCount = essentialChaptersAll.reduce(
+    (total, ch) => total + ch.documents.length,
+    0,
+  );
+  const resumeCount = resumeChaptersAll.reduce(
+    (total, ch) => total + ch.documents.length,
+    0,
+  );
+
   const visibleChapters = useMemo(() => {
-    const normalizedQuery = query.trim();
-    const searched = normalizedQuery
-      ? new Fuse(chapters, {
-          keys: ["title", "description", "documents.title", "documents.fileName"],
-          threshold: 0.4,
-        })
-          .search(normalizedQuery)
-          .map((result) => result.item)
-      : chapters;
+    const active =
+      collection === "cours" ? essentialChaptersAll : resumeChaptersAll;
+    const tokens = normalizeSearchText(query).split(" ").filter(Boolean);
+    const searched =
+      tokens.length === 0
+        ? active
+        : active.filter((chapter) => {
+            const haystack = normalizeSearchText(
+              [
+                chapter.title,
+                chapter.description,
+                ...chapter.documents.flatMap((doc) => [doc.title, doc.fileName ?? ""]),
+              ].join(" "),
+            );
+            return tokens.every((token) => haystack.includes(token));
+          });
 
     // Contest filter
     let filtered: LibraryChapter[] =
@@ -82,18 +116,67 @@ export function SubjectLibrary({
             }))
             .filter((ch) => ch.documents.length > 0);
 
-    // Category filter for maths only
-    if (subject === "maths" && category !== "tous") {
+    // Category filter: maths résumés only (les essentiels n'ont pas de catégorie)
+    if (subject === "maths" && collection === "resumes" && category !== "tous") {
       filtered = filtered.filter((ch) => ch.category === category);
     }
     return filtered;
-  }, [chapters, filter, category, subject, query]);
+  }, [
+    collection,
+    essentialChaptersAll,
+    resumeChaptersAll,
+    filter,
+    category,
+    subject,
+    query,
+  ]);
 
   const documentCount = visibleChapters.reduce((total, ch) => total + ch.documents.length, 0);
 
   return (
     <div className="mt-8">
-      <SearchBar value={query} onChange={setQuery} />
+      {/* Onglets Cours / Résumés : collections distinctes, sans défilement complet */}
+      <div
+        role="group"
+        aria-label="Choisir entre cours essentiels et résumés de cours"
+        className="flex flex-wrap gap-1.5"
+      >
+        {(
+          [
+            { id: "cours", label: `Cours (${essentialCount})` },
+            { id: "resumes", label: `Résumés (${resumeCount})` },
+          ] as { id: CollectionTab; label: string }[]
+        ).map((tab) => {
+          const selected = collection === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => setCollection(tab.id)}
+              className={`min-h-11 rounded-xl px-4 text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-brand ${selected ? "bg-brand text-on-brand shadow-xs" : "border border-line bg-surface text-foreground/80 hover:bg-surface-alt hover:text-foreground"}`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <SearchBar
+        value={query}
+        onChange={setQuery}
+        id={`chapter-search-${collection}`}
+        label={
+          collection === "cours"
+            ? "Rechercher un cours essentiel"
+            : "Rechercher un résumé de cours"
+        }
+        placeholder={
+          collection === "cours"
+            ? "Titre ou nom de fichier du cours…"
+            : "Titre ou nom de fichier du résumé…"
+        }
+      />
 
       {/* Filters bar */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -120,8 +203,8 @@ export function SubjectLibrary({
         </p>
       </div>
 
-      {/* Category tabs – only for Mathématiques */}
-      {subject === "maths" && (
+      {/* Category tabs – only for Mathématiques résumés */}
+      {subject === "maths" && collection === "resumes" && (
         <div className="mt-2 flex flex-wrap gap-2">
           {(["tous", "Analyse", "Algèbre"] as const).map((cat) => {
             const selected = category === cat;
@@ -155,9 +238,7 @@ export function SubjectLibrary({
           <p className="mt-1 text-xs text-muted">
             {fictional
               ? "Cliquez sur Tous les chapitres pour afficher l'ensemble du contenu de démonstration."
-              : subject === "maths"
-                ? "Cliquez sur « Toutes les catégories » pour réafficher l'ensemble des chapitres disponibles."
-                : "Cliquez sur Tous les chapitres pour afficher les 27 cours."}
+              : "Utilisez le bouton ci-dessous pour réinitialiser la recherche et les filtres de cet onglet."}
           </p>
           <button
             type="button"
@@ -166,12 +247,12 @@ export function SubjectLibrary({
               setCategory("tous");
               setQuery("");
             }}
-            className="mt-4 inline-flex min-h-9 items-center justify-center rounded-lg bg-brand px-4 text-xs font-semibold text-on-brand hover:bg-brand-strong"
+            className="mt-4 inline-flex min-h-9 items-center justify-center rounded-lg bg-brand px-4 text-xs font-semibold text-on-brand hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-brand"
           >
-            Réafficher tous les cours
+            Réinitialiser la recherche
           </button>
         </div>
-      ) : subject === "maths" ? (
+      ) : subject === "maths" && collection === "resumes" ? (
         <div className="mt-6 space-y-10">
           {(["Algèbre", "Analyse"] as const).map((mathCategory) => {
             const group = visibleChapters.filter(
@@ -217,8 +298,11 @@ export function SubjectLibrary({
         </div>
       ) : (
         <div className="mt-6 space-y-4">
+          <h2 className="text-lg font-bold tracking-tight text-heading">
+            {collection === "cours" ? "Cours essentiels" : "Résumés de cours"}
+          </h2>
           {visibleChapters.map((chapter) => (
-            <ChapterCard key={chapter.id} chapter={chapter} />
+            <ChapterCard key={chapter.id} chapter={chapter} headingLevel={3} />
           ))}
         </div>
       )}

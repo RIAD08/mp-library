@@ -1,4 +1,6 @@
-import { physiqueCourses } from "@/data/physique-courses";
+import { mathsEssentials } from "./maths-essentials.ts";
+import { physiqueCourses } from "./physique-courses.ts";
+import { physiqueResumes } from "./physique-resumes.ts";
 
 /**
  * Types et structures de données pour les chapitres du site.
@@ -14,9 +16,34 @@ export type MathCategory = "Analyse" | "Algèbre";
 export const fictionLabel = "Exemple fictif";
 export const courseLabel = "Cours";
 
-export const contests = ["CCP"] as const;
+export const contests = [
+  {
+    id: "CNC",
+    label: "CNC",
+    fullLabel: "Concours National Commun (Maroc)",
+    href: "/exercices",
+    description:
+      "Extraits et ressources CNC disponibles dans la banque d'exercices, selon les documents publiés.",
+  },
+  {
+    id: "CCINP",
+    label: "CCINP",
+    fullLabel: "Concours Commun INP (France)",
+    href: "/exercices",
+    description:
+      "Extraits et ressources CCINP disponibles dans la banque d'exercices, selon les documents publiés.",
+  },
+  {
+    id: "CCP",
+    label: "CCP",
+    fullLabel: "Concours Communs Polytechniques (France)",
+    href: "/ccp-enonces-corriges",
+    description:
+      "Section dédiée avec énoncés officiels (liens CCINP) et corrigés originaux MP Library publiés lorsque vérifiés.",
+  },
+] as const;
 
-export type Contest = (typeof contests)[number];
+export type Contest = (typeof contests)[number]["id"];
 export type SubjectId = "maths" | "physique";
 export type DocumentKind = "Cours" | "Résumé" | "Exercice" | "Correction";
 
@@ -352,4 +379,88 @@ export const chapters: LibraryChapter[] = [
 
 export function getChaptersBySubject(subject: SubjectId) {
   return chapters.filter((chapter) => chapter.subject === subject);
+}
+
+/**
+ * Résumés de cours de physique (documents de synthèse distincts des cours
+ * essentiels). Conservés hors de `chapters` afin que
+ * `getChaptersBySubject("physique")` continue de désigner uniquement les
+ * 27 cours essentiels (compteurs page d'accueil inchangés).
+ */
+export const physiqueResumeChapters: LibraryChapter[] = physiqueResumes.map(
+  (resume) => ({
+    id: `physique-resume-${resume.fileName.replace(/\.pdf$/i, "")}`,
+    subject: "physique",
+    title: resume.title,
+    description: resume.essentialCourse
+      ? `Résumé associé au cours essentiel : ${resume.essentialCourse}.`
+      : "Résumé transversal, sans correspondance directe avec un cours essentiel unique.",
+    fictional: false,
+    kind: "Résumé",
+    documents: [
+      {
+        id: resume.fileName,
+        title: resume.title,
+        contest: null,
+        href: resume.href,
+        fileName: resume.fileName,
+        kind: "Résumé",
+      },
+    ],
+  }),
+);
+
+/**
+ * Cours essentiels de Mathématiques (18 chapitres complets, phase 2.31A.1).
+ * Servis en lecture seule par `/api/maths-essentiels/<fileName>` ;
+ * conservés hors de `chapters` comme les résumés de physique.
+ */
+export const mathsEssentialChapters: LibraryChapter[] = mathsEssentials.map(
+  (chapter) => {
+    const label = `${String(chapter.num).padStart(2, "0")} ${chapter.title}`;
+    return {
+      id: `maths-essentiel-${String(chapter.num).padStart(2, "0")}`,
+      subject: "maths",
+      title: label,
+      description: `Chapitre essentiel complet (${chapter.pages} pages).`,
+      fictional: false,
+      kind: "Cours",
+      documents: [
+        {
+          id: chapter.fileName,
+          title: label,
+          contest: null,
+          href: chapter.href,
+          fileName: chapter.fileName,
+          kind: "Cours",
+        },
+      ],
+    };
+  },
+);
+
+/**
+ * Chapitres affichés par la bibliothèque d'une matière : cours essentiels
+ * et résumés de cours y sont distingués par `kind` dans l'interface.
+ * Mathématiques : 18 cours essentiels + 13 résumés existants.
+ * Physique : 27 cours essentiels + résumés intégrés.
+ */
+export function getSubjectLibraryChapters(
+  subject: SubjectId,
+): LibraryChapter[] {
+  if (subject === "maths") {
+    return [...mathsEssentialChapters, ...getChaptersBySubject("maths")];
+  }
+  return [...getChaptersBySubject("physique"), ...physiqueResumeChapters];
+}
+
+/**
+ * Nombre de documents Maths réellement disponibles (source de vérité : catalogue).
+ * Exclut les chapitres fictifs et les documents sans lien/fichier.
+ */
+export function getAvailableMathsDocumentCount(): number {
+  return [...mathsEssentialChapters, ...getChaptersBySubject("maths")]
+    .filter((chapter) => !chapter.fictional)
+    .flatMap((chapter) => chapter.documents)
+    .filter((doc) => Boolean(doc.href || doc.fileName)).length;
 }

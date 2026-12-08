@@ -1,7 +1,19 @@
+import { FavoriteButton } from "@/components/FavoriteButton";
 import { courseLabel, fictionLabel, type LibraryDocument } from "@/data/placeholders";
+import { recordRecentView } from "@/lib/personal";
 
-export function DocumentCard({ document }: { document: LibraryDocument }) {
+export function DocumentCard({
+  document,
+  hideTitle = false,
+}: {
+  document: LibraryDocument;
+  /** Évite la répétition du titre du chapitre lorsque les deux sont identiques. */
+  hideTitle?: boolean;
+}) {
   const kind = document.kind ?? courseLabel;
+  const downloadHref = document.href?.startsWith("/api/maths-essentiels/")
+    ? `${document.href}?download=1`
+    : document.href;
 
   if (document.href && document.fileName) {
     return (
@@ -23,12 +35,14 @@ export function DocumentCard({ document }: { document: LibraryDocument }) {
                 </span>
               )}
             </div>
-            <h3
-              className="mt-0.5 break-words text-sm font-semibold text-foreground"
-              title={document.fileName}
-            >
-              {document.title}
-            </h3>
+            {!hideTitle && (
+              <h3
+                className="mt-0.5 break-words text-sm font-semibold text-foreground"
+                title={document.fileName}
+              >
+                {document.title}
+              </h3>
+            )}
             <p className="mt-1 text-xs text-muted">
               Document PDF à consulter ou télécharger.
             </p>
@@ -40,6 +54,13 @@ export function DocumentCard({ document }: { document: LibraryDocument }) {
             href={document.href}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() =>
+              recordRecentView({
+                href: document.href as string,
+                title: document.title,
+                ts: Date.now(),
+              })
+            }
             aria-label={`Consulter ${document.title} (PDF, nouvel onglet)`}
             className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-brand px-3.5 text-xs font-semibold text-on-brand shadow-xs transition-colors hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-brand"
           >
@@ -50,7 +71,7 @@ export function DocumentCard({ document }: { document: LibraryDocument }) {
             <span>Consulter</span>
           </a>
           <a
-            href={document.href}
+            href={downloadHref}
             download={document.fileName}
             aria-label={`Télécharger ${document.title} (PDF)`}
             className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 text-xs font-semibold text-foreground shadow-xs transition-colors hover:bg-surface-alt focus-visible:outline-2 focus-visible:outline-brand"
@@ -60,6 +81,7 @@ export function DocumentCard({ document }: { document: LibraryDocument }) {
             </svg>
             <span>Télécharger</span>
           </a>
+          <FavoriteButton resourceId={document.href} title={document.title} />
         </div>
       </article>
     );

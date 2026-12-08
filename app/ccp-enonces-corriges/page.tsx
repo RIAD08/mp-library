@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BreadcrumbJsonLd } from "@/components/BreadcrumbJsonLd";
+import { ccpCorrigeNotice, ccpSessions } from "@/data/ccp-sessions";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
-  title: "CCP 2025 & 2026 — Énoncés et corrigés complets",
+  title: "CCP énoncés et corrigés — MP Mathématiques 1 & 2 (2000–2026)",
   description:
-    "CCINP/CCP MP Mathématiques 1 & 2 (2025-2026) : pour chaque sujet, un lien officiel vers l'énoncé complet et, lorsque disponible, un corrigé complet original MP Library (non officiel).",
+    "Archive unique CCP MP par session (2000–2026 quand disponible) : Mathématiques 1 et 2, énoncés officiels ou reproductions fidèles et corrigés, secondaires non officiels pour 2000–2024, originaux MP Library pour 2025–2026.",
   path: "/ccp-enonces-corriges",
   index: true,
 });
 
-type DocStatus = "available" | "external" | "excluded";
+type DocStatus = "available" | "external" | "externalCorrige" | "local" | "secondary" | "excluded";
 
 type Doc = {
   label: string;
@@ -109,7 +110,7 @@ const subjects: Subject[] = [
 ];
 
 function badgeClass(status: DocStatus): string {
-  if (status === "external")
+  if (status === "external" || status === "local")
     return "bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/30 dark:text-blue-200 dark:border-blue-800";
   if (status === "available")
     return "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-200 dark:border-emerald-800";
@@ -117,6 +118,7 @@ function badgeClass(status: DocStatus): string {
 }
 
 function DocCard({ doc }: { doc: Doc }) {
+  const hosted = doc.status === "available" || doc.status === "local" || doc.status === "secondary";
   return (
     <article className="rounded-lg border border-line/70 p-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -126,15 +128,23 @@ function DocCard({ doc }: { doc: Doc }) {
       </div>
       <h4 className="mt-2 text-sm font-semibold text-foreground">{doc.label}</h4>
       <p className="mt-2 text-sm leading-6 text-muted">{doc.note}</p>
-      {doc.status === "available" && doc.href ? (
+      {hosted && doc.href ? (
         <div className="mt-3 flex flex-wrap gap-3">
-          <a href={doc.href} className="inline-flex items-center rounded-md bg-brand px-3 py-1.5 text-sm font-medium text-on-brand hover:opacity-90 transition-opacity">
+          <a
+            href={doc.href}
+            download={doc.status !== "available" ? true : undefined}
+            className="inline-flex items-center rounded-md bg-brand px-3 py-1.5 text-sm font-medium text-on-brand hover:opacity-90 transition-opacity"
+          >
             Télécharger le PDF
           </a>
           <a href={doc.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-md border border-line px-3 py-1.5 text-sm font-medium text-foreground hover:bg-background transition-colors">
             Ouvrir
           </a>
         </div>
+      ) : doc.status === "externalCorrige" && doc.href ? (
+        <a href={doc.href} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center rounded-md bg-brand px-3 py-1.5 text-sm font-medium text-on-brand hover:opacity-90 transition-opacity">
+          Voir la correction chez l&apos;auteur (lien externe)
+        </a>
       ) : doc.status === "external" && doc.href ? (
         <a href={doc.href} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center rounded-md bg-brand px-3 py-1.5 text-sm font-medium text-on-brand hover:opacity-90 transition-opacity">
           Ouvrir la source officielle
@@ -146,73 +156,163 @@ function DocCard({ doc }: { doc: Doc }) {
   );
 }
 
+function enonceDoc(
+  year: number,
+  subjectLabel: string,
+  doc: { href: string; source: string; pages: number },
+): Doc {
+  const direct = doc.source === "official";
+  return {
+    label: `Énoncé — ${subjectLabel}`,
+    status: "external",
+    href: doc.href,
+    external: true,
+    badge: direct ? "SOURCE OFFICIELLE — LIEN EXTERNE" : "ARCHIVE OFFICIELLE CCINP — LIEN EXTERNE",
+    note: direct
+      ? `Lien officiel CCINP (page Annales MP, vérifié le 2026-12-07). Aucune copie hébergée (droits réservés).`
+      : `La page Annales officielle ne publie pas de lien direct pour cette session : lien vers l'archive officielle CCINP. Aucune copie hébergée.`,
+  };
+}
+
+function corrigeDoc(
+  year: number,
+  subjectLabel: string,
+  doc: { href: string; pages: number },
+): Doc {
+  return {
+    label: `Corrigé — ${subjectLabel}`,
+    status: "externalCorrige",
+    href: doc.href,
+    external: true,
+    badge: "CORRIGÉ SECONDAIRE — LIEN EXTERNE",
+    note: `Correction secondaire tierce chez l'auteur d'origine (lien externe Maths-France, vérifié le 2026-12-07 ; accès éventuellement réservé aux membres). ${ccpCorrigeNotice}${
+      year >= 2023
+        ? " Le volume source contient aussi une correction Maths-Concours (GD), non reliée ici."
+        : ""
+    }`,
+  };
+}
+
 export default function CcpEnoncesCorrigesPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <BreadcrumbJsonLd
         items={[
           { name: "Accueil", path: "/" },
-          { name: "CCP 2025 & 2026", path: "/ccp-enonces-corriges" },
+          { name: "CCP énoncés et corrigés", path: "/ccp-enonces-corriges" },
         ]}
       />
       <nav aria-label="Fil d'Ariane" className="mb-4">
         <ol className="flex items-center gap-2 text-xs text-muted">
           <li><Link href="/" className="hover:text-brand transition-colors">Accueil</Link></li>
           <li aria-hidden="true">/</li>
-          <li className="font-semibold text-foreground" aria-current="page">CCP 2025 &amp; 2026</li>
+          <li className="font-semibold text-foreground" aria-current="page">CCP énoncés et corrigés</li>
         </ol>
       </nav>
 
       <div className="border-b border-line pb-6">
         <div className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
           <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-          Section indépendante
+          Archive CCP MP chronologique
         </div>
         <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-heading sm:text-4xl">
-          CCP 2025 &amp; 2026 — Énoncés et corrigés complets
+          CCP énoncés et corrigés
         </h1>
         <p className="mt-3 max-w-3xl text-base leading-7 text-muted">
-          Pour chaque sujet CCINP/CCP MP Mathématiques 1 &amp; 2 (2025–2026), vous trouvez l&apos;énoncé complet
-          (lien officiel CCINP) et, lorsque le contrôle qualité le permet, un corrigé complet original MP Library
-          (<strong className="text-foreground">non officiel</strong>) en un seul PDF.
+          Toutes les sessions CCP MP disponibles, de la plus ancienne (2000)
+          à la plus récente (2026), en ordre chronologique croissant. Pour
+          chaque session : Mathématiques 1 et Mathématiques 2, énoncé et
+          corrigé séparés. Comme pour 2025–2026, MP Library ne republie pas
+          les documents tiers : les énoncés pointent vers les sources
+          officielles CCINP (liens directs vérifiés à partir de 2014, archive
+          officielle avant) et les corrigés 2000–2024 vers les pages de leurs
+          auteurs ; seuls les corrigés originaux MP Library (2025–2026) sont
+          hébergés ici.
         </p>
       </div>
 
       <aside className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-700/50 dark:bg-amber-950/30 dark:text-amber-100">
         <p className="text-sm leading-6">
           <strong className="font-semibold">Transparence.</strong> MP Library n&apos;est pas une plateforme officielle CCINP et n&apos;est pas affiliée/validée par CCINP.
-          Les énoncés ne sont pas hébergés par MP Library (droits réservés ; autorisation expresse non établie). Les corrigés sont originaux, non officiels, non certifiés comme parfaits :
-          re-dérivation indépendante complète non effectuée, inspection visuelle des PDF non réalisée. Les ambiguïtés source identifiées ont été traitées par extraction layout et vérification mathématique, avec les limites documentées sur la page.
+          {" "}{ccpCorrigeNotice} Pour 2000–2024, aucun PDF tiers n&apos;est hébergé : les
+          corrigés sont reliés vers les pages de leurs auteurs (Maths-France),
+          et les énoncés vers l&apos;archive officielle CCINP. Pour 2025–2026, les corrigés sont originaux, non officiels,
+          non certifiés comme parfaits : re-dérivation indépendante complète non effectuée.
         </p>
       </aside>
 
-      <div className="mt-8 space-y-10">
-        {[2025, 2026].map((year) => (
-          <section key={year} aria-labelledby={`year-${year}`}>
-            <h2 id={`year-${year}`} className="text-2xl font-bold text-heading">Session {year}</h2>
-            <div className="mt-4 space-y-6">
-              {subjects.filter((s) => s.year === year).map((s) => (
-                <div key={`${s.year}-${s.subject}`} className="rounded-xl border border-line bg-surface p-5">
-                  <h3 className="text-lg font-semibold text-foreground">{s.subject}</h3>
+      <div className="mt-8 space-y-4">
+        {ccpSessions.map((session) => (
+          <details
+            key={session.year}
+            id={`session-${session.year}`}
+            open={session.year === 2000}
+            className="group scroll-mt-24 rounded-xl border border-line bg-surface"
+          >
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-5 py-3 focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
+              <h2 id={`year-${session.year}`} className="text-xl font-bold text-heading">
+                Session {session.year}
+                <span className="ml-2 text-sm font-normal text-muted">Mathématiques 1 · Mathématiques 2</span>
+              </h2>
+              <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-180">▾</span>
+            </summary>
+            <div className="space-y-6 border-t border-line px-5 py-4">
+              {session.subjects.map((subject) => (
+                <div key={subject.id} className="rounded-xl border border-line bg-surface p-5">
+                  <h3 className="text-lg font-semibold text-foreground">{subject.label}</h3>
                   <div className="mt-4 grid gap-4 md:grid-cols-2">
-                    <DocCard doc={s.enonce} />
-                    <DocCard doc={s.corrige} />
+                    <div id={`ccp-${session.year}-${subject.id}-enonce`} className="scroll-mt-28">
+                      <DocCard doc={enonceDoc(session.year, subject.label, subject.enonce)} />
+                    </div>
+                    <div id={`ccp-${session.year}-${subject.id}-corrige`} className="scroll-mt-28">
+                      <DocCard doc={corrigeDoc(session.year, subject.label, subject.corrige)} />
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
-          </section>
+          </details>
+        ))}
+
+        {[2025, 2026].map((year) => (
+          <details
+            key={year}
+            id={`session-${year}`}
+            open
+            className="group scroll-mt-24 rounded-xl border border-line bg-surface"
+          >
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-5 py-3 focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
+              <h2 id={`year-${year}`} className="text-xl font-bold text-heading">
+                Session {year}
+                <span className="ml-2 text-sm font-normal text-muted">Mathématiques 1 · Mathématiques 2</span>
+              </h2>
+              <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-180">▾</span>
+            </summary>
+            <div className="space-y-6 border-t border-line px-5 py-4">
+              {subjects
+                .filter((s) => s.year === year)
+                .map((s) => (
+                  <div key={`${s.year}-${s.subject}`} className="rounded-xl border border-line bg-surface p-5">
+                    <h3 className="text-lg font-semibold text-foreground">{s.subject}</h3>
+                    <div className="mt-4 grid gap-4 md:grid-cols-2">
+                      <DocCard doc={s.enonce} />
+                      <DocCard doc={s.corrige} />
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </details>
         ))}
       </div>
 
       <section className="mt-10 rounded-xl border border-line bg-surface p-5" aria-labelledby="limits-title">
         <h2 id="limits-title" className="text-lg font-bold text-heading">Limites et avertissements</h2>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-6 text-muted">
-          <li>Corrections originales MP Library, <strong className="text-foreground">non officielles</strong>, non affiliées à CCINP.</li>
-          <li>Re-dérivation indépendante complète non effectuée ; inspection visuelle rendue des PDF non réalisée par le modèle.</li>
-          <li>Ambiguïtés source résolues/documentées : 2025 M1 Q11b (formule confirmée par extraction layout p8, valeur absolue déduite par cohérence mathématique) ; 2025 M2 Q23/Q24 (formes matricielles confirmées par extraction layout p43), Q13/Q21 (notation/convention confirmées). Ambiguïté résiduelle signalée : 2026 M2 Q15 (artefact d&apos;encodage, interprétation standard).</li>
-          <li>Re-dérivation indépendante complète non effectuée ; inspection visuelle rendue des PDF non réalisée par le modèle. Les corrections publiées restent des corrigés originaux non officiels.</li>
-          <li>Énoncés : liens officiels CCINP uniquement, aucun hébergement par MP Library sans autorisation expresse.</li>
+          <li>2000–2024 : aucun document tiers hébergé — énoncés en liens officiels CCINP (directs vérifiés dès 2014 ; archive officielle avant) et corrigés <strong className="text-foreground">secondaires non officiels</strong> en liens externes chez leurs auteurs. Les copies locales éventuelles sont archivées hors ligne, hors du site publié.</li>
+          <li>2025–2026 : corrections originales MP Library, <strong className="text-foreground">non officielles</strong>, non affiliées à CCINP.</li>
+          <li>Re-dérivation indépendante complète non effectuée pour les corrigés originaux 2025–2026 ; inspection visuelle des PDF de cette génération non réalisée par le modèle.</li>
+          <li>Ambiguïtés source 2025–2026 résolues/documentées : Q11b (formule confirmée par extraction layout p8, valeur absolue déduite par cohérence mathématique) ; Q23/Q24 (formes matricielles confirmées par extraction layout p43), Q13/Q21 (notation/convention confirmées). Ambiguïté résiduelle signalée : 2026 M2 Q15 (artefact d&apos;encodage, interprétation standard).</li>
+          <li>Énoncés 2025–2026 : liens officiels CCINP uniquement, aucun hébergement par MP Library sans autorisation expresse.</li>
         </ul>
       </section>
     </div>

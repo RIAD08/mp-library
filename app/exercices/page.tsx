@@ -35,7 +35,7 @@ assertExerciseDocuments(exercises);
 export const metadata: Metadata = pageMetadata({
   title: "Exercices CPGE MP/MP* — CNC, CCINP, CCP",
   description:
-    "Extraits de concours CNC, CCINP et CCP pour la CPGE MP/MP* : sujets de mathématiques (analyse et algèbre) et de physique, énoncés et corrigés associés, classés par partie, catégorie, concours et année.",
+    "Exercices par chapitre pour la CPGE MP/MP* : extraits CNC, CCINP et CCP classés par partie, catégorie, concours et année. Les annales complètes par session sont dans CCP énoncés et corrigés.",
   path: "/exercices",
   // La page devient indexable dès qu'un exercice réel est publié ; elle reste
   // sinon accessible et suivie, mais hors index pour éviter une page vide.
@@ -77,10 +77,14 @@ export default function ExercicesPage() {
           Exercices
         </h1>
         <p className="mt-3 max-w-3xl text-base leading-7 text-muted">
-          Extraits de concours CNC, CCINP et CCP pour la CPGE MP/MP*. Les
-          documents de mathématiques et de physique sont classés par partie,
+          Exercices par chapitre : extraits classés par matière, partie,
           catégorie, concours et année. Chaque fiche indique clairement si un
-          corrigé réel est disponible.
+          corrigé réel est disponible. Les sujets complets de concours
+          (annales CCP par session) sont dans{" "}
+          <Link href="/ccp-enonces-corriges" className="font-semibold text-brand hover:underline">
+            CCP énoncés et corrigés
+          </Link>
+          .
         </p>
       </div>
 
@@ -96,6 +100,17 @@ export default function ExercicesPage() {
           contenu dans chaque document est indiqué dans sa description.
         </p>
       </aside>
+
+      <section id="exercices-par-chapitre" aria-labelledby="exercices-par-chapitre-titre" className="mt-10 scroll-mt-24">
+        <h2 id="exercices-par-chapitre-titre" className="text-2xl font-bold tracking-tight text-heading">
+          Exercices par chapitre
+        </h2>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">
+          Extraits et entraînements de type concours, à travailler par
+          chapitre ou par thème. Les annales complètes par session sont dans
+          CCP énoncés et corrigés.
+        </p>
+      </section>
 
       <ExerciseLibrary items={exercises} />
     </div>

@@ -39,7 +39,7 @@ export function ChapterCard({
       <ul className="mt-5 grid gap-3">
         {chapter.documents.map((document) => (
           <li key={document.id}>
-            <DocumentCard document={document} />
+            <DocumentCard document={document} hideTitle={document.title === chapter.title} />
           </li>
         ))}
       </ul>

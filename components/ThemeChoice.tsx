@@ -2,6 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 
+import { applyStoredAccent } from "@/lib/appearance";
+
 const storageKey = "cpge-theme-preference";
 
 export type ThemePreference = "light" | "dark" | "system";
@@ -34,6 +36,17 @@ export function applyThemePreference(pref: ThemePreference) {
   } catch {
     // Ignore localStorage write restrictions
   }
+  // L'accent personnalisé se re-dérive pour le nouveau thème résolu.
+  applyStoredAccent();
+}
+
+/** Préférence courante (partagée topbar + Paramètres), synchronisée entre onglets. */
+export function useThemePreference(): ThemePreference {
+  return useSyncExternalStore(
+    subscribeToPreference,
+    getPreferenceSnapshot,
+    getServerSnapshot,
+  );
 }
 
 function getPreferenceSnapshot(): ThemePreference {
