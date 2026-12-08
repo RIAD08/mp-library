@@ -46,8 +46,8 @@ const subjects: Subject[] = [
       label: "Corrigé complet",
       status: "available",
       href: "/documents/ccp/2025/m1/CCP_2025_M1_Corrige_Complet.pdf",
-      badge: "CORRIGÉ ORIGINAL MP LIBRARY — NON OFFICIEL",
-      note: "Corrigé complet original (Q1–Q12), tous exercices/problème dans l'ordre. Q11b : formule confirmée par extraction layout du PDF source (facteur 2/π, plancher, bornes) et vérification mathématique ; barres de valeur absolue déduites par cohérence. Re-dérivation indépendante complète non effectuée ; inspection visuelle PDF non réalisée.",
+      badge: "CORRIGÉ ORIGINAL MP LIBRARY — BROUILLON NON VÉRIFIÉ",
+      note: "Statut porté par le document lui-même : brouillon de travail — vérification scientifique et revue humaine requises avant publication. Corrigé original (Q1–Q12), tous exercices/problème dans l'ordre. Q11b : formule confirmée par extraction layout du PDF source (facteur 2/π, plancher, bornes) ; barres de valeur absolue déduites par cohérence. Re-dérivation indépendante complète non effectuée ; inspection visuelle PDF non réalisée.",
     },
   },
   {
@@ -65,8 +65,8 @@ const subjects: Subject[] = [
       label: "Corrigé complet",
       status: "available",
       href: "/documents/ccp/2025/m2/CCP_2025_M2_Corrige_Complet.pdf",
-      badge: "CORRIGÉ ORIGINAL MP LIBRARY — NON OFFICIEL",
-      note: "Corrigé complet original (Q1–Q25), tous exercices/problème dans l'ordre. Q23/Q24 formes matricielles confirmées par extraction layout p43 du PDF source ; Q13 notation Y=rg(M) confirmée. Re-dérivation indépendante complète non effectuée ; inspection visuelle PDF non réalisée.",
+      badge: "CORRIGÉ ORIGINAL MP LIBRARY — NON VÉRIFIÉ",
+      note: "Statut porté par le document lui-même : vérification scientifique et revue humaine requises avant toute certification. Corrigé original (Q1–Q25), tous exercices/problème dans l'ordre. Q23/Q24 formes matricielles confirmées par extraction layout p43 du PDF source ; Q13 notation Y=rg(M) confirmée. Re-dérivation indépendante complète non effectuée ; inspection visuelle PDF non réalisée.",
     },
   },
   {

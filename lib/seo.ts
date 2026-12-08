@@ -4,7 +4,7 @@ import { physiqueCourses } from "../data/physique-courses.ts";
 
 export const SITE_URL = "https://mp-library-omega.vercel.app";
 export const SITE_NAME = "CPGE MP Library";
-export const SITE_DESCRIPTION = `Bibliothèque gratuite pour les étudiants marocains en CPGE MP/MP* : ${physiqueCourses.length} cours de physique et des fiches de mathématiques (analyse, algèbre) au format PDF, sans inscription.`;
+export const SITE_DESCRIPTION = `Bibliothèque gratuite pour les étudiants marocains en CPGE MP/MP* : ${physiqueCourses.length} cours de physique, cours essentiels et fiches de mathématiques, exercices et annales CCP MP (2000–2026) en PDF, sans inscription.`;
 
 export const OG_IMAGE_PATH = "/og-cover.png";
 export const OG_IMAGE_WIDTH = 1200;

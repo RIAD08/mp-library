@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata: Metadata = pageMetadata({
   title: "Cours de maths CPGE MP/MP* — Analyse & Algèbre",
   description:
-    "Résumés de maths MP/MP* : analyse (intégrales, séries entières, équations différentielles) et algèbre (réduction, espaces préhilbertiens, géométrie).",
+    "Cours essentiels et résumés de mathématiques MP/MP* en PDF : analyse (intégrales, séries entières, équations différentielles) et algèbre (réduction des endomorphismes, espaces préhilbertiens, géométrie). Annales CCP : voir CCP énoncés et corrigés.",
   path: "/maths",
 });
 

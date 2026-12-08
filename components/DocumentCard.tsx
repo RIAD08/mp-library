@@ -14,6 +14,9 @@ export function DocumentCard({
   const downloadHref = document.href?.startsWith("/api/maths-essentiels/")
     ? `${document.href}?download=1`
     : document.href;
+  // Assets hébergés via GitHub Releases : réponse en pièce jointe (download),
+  // pas de visionneuse inline — le libellé honnête est donc « Télécharger ».
+  const isReleaseAsset = Boolean(document.href?.includes("/releases/download/"));
 
   if (document.href && document.fileName) {
     return (
@@ -44,7 +47,9 @@ export function DocumentCard({
               </h3>
             )}
             <p className="mt-1 text-xs text-muted">
-              Document PDF à consulter ou télécharger.
+              {isReleaseAsset
+                ? "Document PDF en téléchargement direct (hébergement GitHub Releases)."
+                : "Document PDF à consulter ou télécharger."}
             </p>
           </div>
         </div>
@@ -61,14 +66,19 @@ export function DocumentCard({
                 ts: Date.now(),
               })
             }
-            aria-label={`Consulter ${document.title} (PDF, nouvel onglet)`}
+            aria-label={
+              isReleaseAsset
+                ? `Télécharger ${document.title} (PDF)`
+                : `Consulter ${document.title} (PDF, nouvel onglet)`
+            }
+            download={isReleaseAsset ? document.fileName : undefined}
             className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-brand px-3.5 text-xs font-semibold text-on-brand shadow-xs transition-colors hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-brand"
           >
             <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
               <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
             </svg>
-            <span>Consulter</span>
+            <span>{isReleaseAsset ? "Télécharger" : "Consulter"}</span>
           </a>
           <a
             href={downloadHref}
