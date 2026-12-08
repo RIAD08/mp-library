@@ -8,6 +8,7 @@ import {
   getGalaxyGroups,
   layoutCurriculumNodes,
 } from "@/data/curriculum-map";
+import { chapterPath } from "@/data/chapter-profiles";
 import { normalizeSearchText } from "@/data/search-index";
 import {
   PERSONAL_CHANGED_EVENT,
@@ -329,6 +330,14 @@ export function CurriculumMap() {
             <h2 id="carte-detail-titre" className="mt-1 font-sans text-xl font-bold text-foreground">
               {String(selected.profile.num).padStart(2, "0")} {selected.profile.title}
             </h2>
+            <p className="mt-1.5">
+              <a
+                href={chapterPath(selected.profile)}
+                className="text-sm font-semibold text-brand hover:underline"
+              >
+                Fiche complète du chapitre →
+              </a>
+            </p>
 
             <dl className="mt-4 space-y-4 text-sm">
               <div>

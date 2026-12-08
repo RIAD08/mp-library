@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 
+import { chapterPath, chapterProfiles } from "@/data/chapter-profiles";
 import { hasPublishedExercises } from "@/data/exercises";
 import { hasPublishedPovResources } from "@/data/pov";
 import { SITE_URL } from "@/lib/seo";
@@ -22,5 +23,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...(hasPublishedPovResources ? [{ url: `${SITE_URL}/pov` }] : []),
     { url: `${SITE_URL}/ccp-enonces-corriges` },
     { url: `${SITE_URL}/cartographie` },
+    ...chapterProfiles.map((profile) => ({
+      url: `${SITE_URL}${chapterPath(profile)}`,
+    })),
   ];
 }

@@ -148,3 +148,22 @@ export const chapterProfiles: ChapterProfile[] = [
 export function getChapterProfile(id: string): ChapterProfile | undefined {
   return chapterProfiles.find((p) => p.id === id);
 }
+
+/**
+ * URL publique stable d'un chapitre (Phase 2.49) :
+ * /chapitres/{maths|physique}-{NN}-{slug-titre-normalise}
+ * Le slug est dérivé du titre du catalogue (accents/casse ignorés),
+ * sans dépendance à l'ordre d'affichage.
+ */
+export function chapterSlug(profile: ChapterProfile): string {
+  const slug = normalizeSearchText(profile.title).replace(/ /g, "-");
+  return `${profile.subject}-${String(profile.num).padStart(2, "0")}-${slug}`;
+}
+
+export function chapterPath(profile: ChapterProfile): string {
+  return `/chapitres/${chapterSlug(profile)}`;
+}
+
+export function getChapterProfileBySlug(slug: string): ChapterProfile | undefined {
+  return chapterProfiles.find((p) => chapterSlug(p) === slug);
+}
