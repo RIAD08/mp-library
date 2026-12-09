@@ -88,6 +88,9 @@ export function SiteFooter() {
             <Link href="/feedback" className="transition-colors hover:text-brand">
               Votre avis
             </Link>
+            <Link href="/sources" className="transition-colors hover:text-brand">
+              Sources et droits
+            </Link>
             <ConsentSettingsButton />
             <span>Accessible à tous · Sans publicité</span>
           </p>

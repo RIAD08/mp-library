@@ -119,6 +119,14 @@ export default async function ChapterPage({
         <section className="rounded-2xl border border-line bg-surface p-5">
           <h2 className="text-lg font-bold text-heading">Cours essentiel</h2>
           <p className="mt-2 text-sm leading-6 text-muted">{profile.essential.detail}</p>
+          <p className="mt-1 text-xs text-muted">
+            {profile.subject === "maths"
+              ? "Source : Mathématiques MP-MP*. Tout-en-un (Deschamps, Moulin, Warusfel et collab.) — voir Sources et droits."
+              : "Source : Physique. Tout-en-un MP/MP* (Salamito, Sanz, Vandenbrouck, Tuloup) — voir Sources et droits."}{" "}
+            <Link href="/sources" className="font-semibold text-brand hover:underline">
+              Sources et droits
+            </Link>
+          </p>
           <p className="mt-3">
             <a
               href={profile.essential.href}
