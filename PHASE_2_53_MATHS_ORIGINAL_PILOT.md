@@ -33,7 +33,7 @@ On considère un espace vectoriel `E` de dimension finie `n ≥ 1` sur un corps 
 - **Spectre** : ensemble des valeurs propres.
 - **Polynôme caractéristique** : `χ_A(X) = det(X I_n − A)`. C'est un polynôme unitaire de degré `n` ; ses racines (dans `K` ou dans une extension) sont exactement les valeurs propres.
 - **Endomorphisme diagonalisable** : admet une base formée de vecteurs propres. Équivalent matriciel : `A` est semblable sur `K` à une matrice diagonale.
-- **Polynôme minimal** : plus petit polynôme unitaire `μ_A` tel que `μ_A(A) = 0` (au sens `μ_A(u) = 0`). Il est unique et divise tout polynôme annulateur de `A`.
+- **Polynôme minimal** : plus petit polynôme unitaire `μ_A` tel que `μ_A(A) = 0` (au sens `μ_A(u) = 0`). Existence : le polynôme caractéristique annule `A` (Cayley–Hamilton, §3.4) ; l'ensemble des degrés des annulateurs unitaires est donc non vide et admet un minimum. Il est unique et divise tout polynôme annulateur de `A` (division euclidienne).
 - **Projecteurs spectraux** (cas diagonalisable) : si `E = ⊕_{i=1}^r E_{λ_i}` est la décomposition en espaces propres pour des valeurs propres deux à deux distinctes `λ_i`, le projecteur sur `E_{λ_i}` parallèlement à la somme des autres est polynomial en `u` (interpolation de Lagrange).
 
 ## 3. Résultats — énoncés et démonstrations
@@ -62,7 +62,7 @@ Tout endomorphisme de `C^n` est trigonalisable : il existe une base dans laquell
 
 Tout endomorphisme annule son polynôme caractéristique : `χ_A(A) = 0`, i.e. `χ_u(u) = 0`.
 
-*Démonstration.* On peut travailler sur `C` : si l'égalité vaut dans `M_n(C)` pour une matrice à coefficients réels, elle vaut dans `M_n(R)` (les coefficients sont réels). Par 3.3, quitte à changer de base, `A = T` triangulaire supérieure de diagonale `t_1, …, t_n`. Posons `B(X) = X I_n − T` : matrice à coefficients polynomiaux, triangulaire supérieure de diagonale `X − t_i`, donc `det B(X) = ∏(X − t_i) = χ_T(X)`. Soit `C(X)` la matrice des cofacteurs de `B(X)` (à coefficients polynomiaux) : l'identité classique donne `C(X) B(X) = χ_T(X) I_n` dans `M_n(C[X])`. L'évaluation `X ↦ T` est un homomorphisme `C[X] → M_n(C)` ; elle envoie `B(X)` sur `T − T = 0` et `χ_T(X)` sur `χ_T(T)`. Donc `χ_T(T) = 0`. ∎
+*Démonstration.* On peut travailler sur `C` : si l'égalité vaut dans `M_n(C)` pour une matrice à coefficients réels, elle vaut dans `M_n(R)` (les coefficients sont réels). Par 3.3, quitte à changer de base, `A = T` triangulaire supérieure de diagonale `t_1, …, t_n`. Posons `B(X) = X I_n − T` : matrice à coefficients polynomiaux, triangulaire supérieure de diagonale `X − t_i`, donc `det B(X) = ∏(X − t_i) = χ_T(X)`. Soit `C(X)` la matrice des cofacteurs de `B(X)` (à coefficients polynomiaux) : l'identité classique donne `C(X) B(X) = χ_T(X) I_n` dans `M_n(C[X])`. L'évaluation entrée par entrée `X ↦ T` est compatible aux produits (les polynômes en `T` commutent entre eux) ; elle envoie `B(X)` sur `T − T = 0` et `χ_T(X)` sur `χ_T(T)`. Donc `χ_T(T) = 0`. ∎
 
 ### 3.5 Critère par le polynôme minimal
 
@@ -74,7 +74,7 @@ Tout endomorphisme annule son polynôme caractéristique : `χ_A(A) = 0`, i.e. `
 
 Une matrice symétrique réelle est diagonalisable par une matrice orthogonale : il existe une base orthonormée de vecteurs propres.
 
-*Esquisse de démonstration.* La forme quadratique `x ↦ x^T A x` atteint un maximum sur la sphère unité (compacte) en un point `x_0` non nul ; un calcul de multiplicateur donne que `x_0` est vecteur propre. On conclut par récurrence sur l'orthogonal de `x_0` (stable car `A` est symétrique), ce qui produit une base orthonormée de vecteurs propres. ∎
+*Esquisse de démonstration.* La forme quadratique `x ↦ x^T A x` atteint un maximum sur la sphère unité (compacte) en un point `x_0` non nul ; en égalant les gradients sous la contrainte `x^T x = 1` (multiplicateur de Lagrange), on obtient `2A x_0 = 2λ x_0` où `λ` est la valeur extrémale : `x_0` est vecteur propre. Son orthogonal est stable (si `y ⊥ x_0`, alors `⟨Ay, x_0⟩ = ⟨y, A x_0⟩ = λ⟨y, x_0⟩ = 0`) ; on conclut par récurrence sur la dimension, ce qui produit une base orthonormée de vecteurs propres. ∎
 
 ## 4. Méthode de diagonalisation (matrice)
 

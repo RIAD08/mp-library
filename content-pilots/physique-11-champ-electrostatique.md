@@ -39,7 +39,7 @@ Le flux du champ électrostatique à travers toute surface fermée `S` orientée
 
 `∮_S E·dS = Q_int / ε₀`.
 
-*Démonstration.* Étape 1 : une charge ponctuelle `q` en `O`. Pour une surface élémentaire `dS` vue depuis `O` sous l'angle solide `dΩ`, `E·dS = (q/(4πε₀ r²)) dS cosθ = (q/(4πε₀)) dΩ` car `dS cosθ = r² dΩ`. Le flux total est `(q/(4πε₀)) · 4π = q/ε₀` si `O` est dans `S` (angle solide total `4π`), et `0` sinon (les contributions positives et négatives se compensent, ou angle solide signé nul). Étape 2 : par superposition, le flux d'une distribution complète est la somme des flux élémentaires, soit `Q_int/ε₀`. ∎
+*Démonstration.* Étape 1 : une charge ponctuelle `q` en `O`. Pour une surface élémentaire `dS` vue depuis `O` sous l'angle solide `dΩ`, `E·dS = (q/(4πε₀ r²)) dS cosθ = (q/(4πε₀)) dΩ` car `dS cosθ = r² dΩ`. Le flux total est `(q/(4πε₀)) · 4π = q/ε₀` si `O` est dans `S` (angle solide total `4π`), et `0` sinon (l'angle solide signé de `S` vu depuis un point extérieur est nul). Étape 2 : par superposition, le flux d'une distribution complète est la somme des flux élémentaires, soit `Q_int/ε₀`. ∎
 
 **Forme locale.** Par le théorème de la divergence, `div E = ρ/ε₀` en tout point où `ρ` est définie ; comme `E = −grad V`, on obtient l'**équation de Poisson** `ΔV = −ρ/ε₀`, et Laplace `ΔV = 0` hors des charges.
 
