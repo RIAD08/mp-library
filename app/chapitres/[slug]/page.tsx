@@ -10,24 +10,43 @@ import {
   getChapterProfileBySlug,
   type ChapterProfile,
 } from "@/data/chapter-profiles";
+import { curriculumNodes } from "@/data/curriculum-map";
 import { pageMetadata } from "@/lib/seo";
 
 export function generateStaticParams() {
   return chapterProfiles.map((profile) => ({ slug: chapterSlug(profile) }));
 }
 
+function partFor(profile: ChapterProfile): string | null {
+  return curriculumNodes.find((n) => n.profile.id === profile.id)?.part ?? null;
+}
+
 function detailFor(profile: ChapterProfile): string {
   const resumeCount = profile.summaries.length;
   const exerciseCount = profile.exercises.length;
-  return `${profile.subjectLabel} MP/MP* : cours essentiel « ${profile.essential.detail} »${
+  const part = partFor(profile);
+  return `${profile.subjectLabel} MP/MP* — ${profile.title} : ${profile.essential.detail}${
+    part ? `, regroupé dans la partie « ${part} » du catalogue du site` : ""
+  }. ${
     resumeCount > 0
-      ? `, ${resumeCount} résumé${resumeCount > 1 ? "s" : ""} associé${resumeCount > 1 ? "s" : ""} au catalogue`
-      : ", aucun résumé associé dans le catalogue"
-  }${
+      ? `${resumeCount} résumé${resumeCount > 1 ? "s" : ""} associé${resumeCount > 1 ? "s" : ""} au catalogue`
+      : "Aucun résumé associé dans le catalogue"
+  } ; ${
     exerciseCount > 0
-      ? `, ${exerciseCount} exercice${exerciseCount > 1 ? "s" : ""} associé${exerciseCount > 1 ? "s" : ""}`
-      : ", aucun exercice associé dans le catalogue"
+      ? `${exerciseCount} exercice${exerciseCount > 1 ? "s" : ""} associé${exerciseCount > 1 ? "s" : ""}`
+      : "aucun exercice associé dans le catalogue"
   }.`;
+}
+
+function siblingsFor(profile: ChapterProfile) {
+  const siblings = chapterProfiles
+    .filter((p) => p.subject === profile.subject)
+    .sort((a, b) => a.num - b.num);
+  const index = siblings.findIndex((p) => p.id === profile.id);
+  return {
+    previous: index > 0 ? siblings[index - 1] : undefined,
+    next: index >= 0 && index < siblings.length - 1 ? siblings[index + 1] : undefined,
+  };
 }
 
 export async function generateMetadata({
@@ -56,6 +75,7 @@ export default async function ChapterPage({
 
   const subjectPath = profile.subject === "maths" ? "/maths" : "/physique";
   const subjectName = profile.subject === "maths" ? "Mathématiques" : "Physique";
+  const { previous, next } = siblingsFor(profile);
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
@@ -192,6 +212,27 @@ export default async function ChapterPage({
           </p>
         </section>
       </dl>
+
+      {(previous || next) && (
+        <nav aria-label="Chapitres voisins dans le catalogue" className="mt-8 flex flex-wrap gap-2">
+          {previous && (
+            <Link
+              href={chapterPath(previous)}
+              className="inline-flex min-h-10 items-center rounded-full border border-line bg-surface px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-alt focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              ← Chapitre précédent : {previous.title}
+            </Link>
+          )}
+          {next && (
+            <Link
+              href={chapterPath(next)}
+              className="inline-flex min-h-10 items-center rounded-full border border-line bg-surface px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-alt focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              Chapitre suivant : {next.title} →
+            </Link>
+          )}
+        </nav>
+      )}
 
       <nav aria-label="Liens associés au chapitre" className="mt-8 flex flex-wrap gap-2">
         <Link
