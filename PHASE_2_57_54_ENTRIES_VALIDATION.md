@@ -78,6 +78,6 @@ Avant la phase : 4/54 téléchargeables (les seuls hébergés). Après : **54/54
 - `npm run build` : exit 0, 65 pages générées, route `/ccp-enonces-corriges` statique.
 
 ## Limites de validation
-- Desktop/mobile : la structure responsive n'a pas changé (grille `md:grid-cols-2`, boutons en `flex-wrap`) ; aucun nouveau composant. L'outil navigateur disponible n'émule pas fidèlement les viewports 390/768/1440 — validation visuelle mobile non exécutée en Phase 2.57, à reprendre avec un émulateur réel si requis.
+- Desktop/mobile : la structure responsive n'a pas changé (grille `md:grid-cols-2`, boutons en `flex-wrap`) ; aucun nouveau composant. Contrôle navigateur réel en production (viewport 1000×700) : 50 boutons « Télécharger le PDF chez l'auteur » + 50 liens « Page de l'auteur » présents dans le DOM, aucun débordement horizontal (`scrollWidth` 985 ≤ 1000), aucune erreur console, carte Session 2000 M1 vérifiée visuellement (badge « PDF CHEZ ALLOSCHOOL », boutons côte à côte). L'outil navigateur n'émule pas les viewports 390/768/1440 — validation visuelle mobile non exécutée en Phase 2.57, à reprendre avec un émulateur réel si requis.
 - TestSprite : toujours non installé/configuré (absent de `package.json`) ; plan maintenu dans `CCP_TESTSPRITE_E2E_PLAN.md`, aucune installation ni dépense dans cette phase.
 - Les PDF externes sont servis par leurs auteurs : une disponibilité future dépend d'eux ; les codes 206/%PDF- ci-dessus datent du 2026-12-09.
