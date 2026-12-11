@@ -21,6 +21,8 @@ type Doc = {
   external?: boolean;
   badge: string;
   note: string;
+  landingHref?: string;
+  sourceName?: string;
 };
 
 type Subject = {
@@ -142,9 +144,16 @@ function DocCard({ doc }: { doc: Doc }) {
           </a>
         </div>
       ) : doc.status === "externalCorrige" && doc.href ? (
-        <a href={doc.href} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center rounded-md bg-brand px-3 py-1.5 text-sm font-medium text-on-brand hover:opacity-90 transition-opacity">
-          Voir la correction chez l&apos;auteur (lien externe)
-        </a>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <a href={doc.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-md bg-brand px-3 py-1.5 text-sm font-medium text-on-brand hover:opacity-90 transition-opacity">
+            Télécharger le PDF chez l&apos;auteur
+          </a>
+          {doc.landingHref && doc.landingHref !== doc.href ? (
+            <a href={doc.landingHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-md border border-line px-3 py-1.5 text-sm font-medium text-foreground hover:bg-background transition-colors">
+              Page de l&apos;auteur
+            </a>
+          ) : null}
+        </div>
       ) : doc.status === "external" && doc.href ? (
         <a href={doc.href} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center rounded-md bg-brand px-3 py-1.5 text-sm font-medium text-on-brand hover:opacity-90 transition-opacity">
           Ouvrir la source officielle
@@ -177,15 +186,18 @@ function enonceDoc(
 function corrigeDoc(
   year: number,
   subjectLabel: string,
-  doc: { href: string; pages: number },
+  doc: { href: string; pages: number; landingHref?: string; sourceName?: string },
 ): Doc {
+  const sourceName = doc.sourceName ?? "l'auteur";
   return {
     label: `Corrigé — ${subjectLabel}`,
     status: "externalCorrige",
     href: doc.href,
     external: true,
-    badge: "CORRIGÉ SECONDAIRE — LIEN EXTERNE",
-    note: `Correction secondaire tierce chez l'auteur d'origine (lien externe Maths-France, vérifié le 2026-12-07 ; accès éventuellement réservé aux membres). ${ccpCorrigeNotice}${
+    landingHref: doc.landingHref,
+    sourceName,
+    badge: `CORRIGÉ SECONDAIRE — PDF CHEZ ${sourceName.toUpperCase()}`,
+    note: `Correction secondaire tierce : le bouton télécharge le PDF directement chez ${sourceName} (URL publique de l'auteur, vérifiée le 2026-12-09 : réponse PDF 206 et en-tête de session/matière contrôlés). MP Library n'héberge aucune copie de ce document. ${ccpCorrigeNotice}${
       year >= 2023
         ? " Le volume source contient aussi une correction Maths-Concours (GD), non reliée ici."
         : ""
@@ -225,18 +237,22 @@ export default function CcpEnoncesCorrigesPage() {
           corrigé séparés. Comme pour 2025–2026, MP Library ne republie pas
           les documents tiers : les énoncés pointent vers les sources
           officielles CCINP (liens directs vérifiés à partir de 2014, archive
-          officielle avant) et les corrigés 2000–2024 vers les pages de leurs
-          auteurs ; seuls les corrigés originaux MP Library (2025–2026) sont
-          hébergés ici.
+          officielle avant) et les corrigés 2000–2024 sont des PDF directs
+          vérifiés chez leurs auteurs (Maths-France, ou AlloSchool quand
+          l’auteur ne publie pas le corrigé de la session), toujours reliés
+          vers la page de l’auteur ; seuls les corrigés originaux MP Library
+          (2025–2026) sont hébergés ici.
         </p>
       </div>
 
       <aside className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-700/50 dark:bg-amber-950/30 dark:text-amber-100">
         <p className="text-sm leading-6">
           <strong className="font-semibold">Transparence.</strong> MP Library n&apos;est pas une plateforme officielle CCINP et n&apos;est pas affiliée/validée par CCINP.
-          {" "}{ccpCorrigeNotice} Pour 2000–2024, aucun PDF tiers n&apos;est hébergé : les
-          corrigés sont reliés vers les pages de leurs auteurs (Maths-France),
-          et les énoncés vers l&apos;archive officielle CCINP. Pour 2025–2026, les corrigés sont originaux, non officiels,
+          {" "}{ccpCorrigeNotice} Pour 2000–2024, aucun PDF tiers n&apos;est hébergé ni
+          copié : les boutons de corrigé téléchargent le PDF directement chez
+          son auteur (Maths-France, ou AlloSchool pour 8 sessions absentes
+          chez Maths-France), avec lien vers la page de l&apos;auteur, et les
+          énoncés pointent vers les sources officielles CCINP. Pour 2025–2026, les corrigés sont originaux, non officiels,
           non certifiés comme parfaits : re-dérivation indépendante complète non effectuée.
         </p>
       </aside>
@@ -308,7 +324,7 @@ export default function CcpEnoncesCorrigesPage() {
       <section className="mt-10 rounded-xl border border-line bg-surface p-5" aria-labelledby="limits-title">
         <h2 id="limits-title" className="text-lg font-bold text-heading">Limites et avertissements</h2>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-6 text-muted">
-          <li>2000–2024 : aucun document tiers hébergé — énoncés en liens officiels CCINP (directs vérifiés dès 2014 ; archive officielle avant) et corrigés <strong className="text-foreground">secondaires non officiels</strong> en liens externes chez leurs auteurs. Les copies locales éventuelles sont archivées hors ligne, hors du site publié.</li>
+          <li>2000–2024 : aucun document tiers hébergé ni copié — énoncés en liens officiels CCINP (directs vérifiés dès 2014 ; archive officielle avant) et corrigés <strong className="text-foreground">secondaires non officiels</strong> en PDF directs vérifiés chez leurs auteurs (Maths-France ; AlloSchool pour les 8 références que Maths-France ne publie pas : 2000, 2001 M1, 2002 M1, 2004, 2005). Chaque corrigé externe conserve un lien « Page de l&apos;auteur ». Les copies locales éventuelles sont archivées hors ligne, hors du site publié.</li>
           <li>2025–2026 : corrections originales MP Library, <strong className="text-foreground">non officielles</strong>, non affiliées à CCINP.</li>
           <li>Re-dérivation indépendante complète non effectuée pour les corrigés originaux 2025–2026 ; inspection visuelle des PDF de cette génération non réalisée par le modèle.</li>
           <li>Ambiguïtés source 2025–2026 résolues/documentées : Q11b (formule confirmée par extraction layout p8, valeur absolue déduite par cohérence mathématique) ; Q23/Q24 (formes matricielles confirmées par extraction layout p43), Q13/Q21 (notation/convention confirmées). Ambiguïté résiduelle signalée : 2026 M2 Q15 (artefact d&apos;encodage, interprétation standard).</li>

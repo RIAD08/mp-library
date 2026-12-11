@@ -57,7 +57,7 @@ describe("recherche globale : catalogue", () => {
         assert.ok(resource.downloadHref, `downloadHref manquant pour ${resource.href}`);
         assert.match(
           resource.downloadHref,
-          /^https:\/\/(www\.concours-commun-inp\.fr|maths-france\.fr)\//,
+          /^https:\/\/(www\.concours-commun-inp\.fr|maths-france\.fr|www\.alloschool\.com)\//,
         );
       } else {
         const file = path.join(root, "public", decodeURIComponent(resource.href));
@@ -112,7 +112,9 @@ describe("recherche globale : filtres combinés", () => {
     assert.ok(results.some((r) => r.href === "/ccp-enonces-corriges#ccp-2007-maths2-corrige"));
     assert.ok(
       results.some(
-        (r) => r.downloadHref === "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2007",
+        (r) =>
+          r.downloadHref ===
+          "https://maths-france.fr/wp-content/uploads/CCP_2007_MP_M2_corrige.pdf",
       ),
     );
   });

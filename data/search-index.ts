@@ -162,7 +162,7 @@ const ccpAnnaleEntries: SearchResource[] = ccpSessions.flatMap((session) =>
       href: `/ccp-enonces-corriges#ccp-${session.year}-${subject.id}-corrige`,
       downloadHref: subject.corrige.href,
       fileName: `CCP_MP_MATHS_${subject.id === "maths1" ? 1 : 2}_CORRIGE_${session.year}.pdf`,
-      description: `Annale CCP MP ${session.year} (${subject.label.toLowerCase()}), corrigé secondaire non officiel — lien externe chez l'auteur (page CCP énoncés et corrigés).`,
+      description: `Annale CCP MP ${session.year} (${subject.label.toLowerCase()}), corrigé secondaire non officiel — PDF direct chez ${subject.corrige.sourceName ?? "l'auteur"} (source vérifiée, page CCP énoncés et corrigés).`,
     }),
   ]),
 );

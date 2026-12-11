@@ -1,14 +1,24 @@
 /**
- * Sessions CCP MP 2000-2024 — modele de publication Phase 2.41 (identique a 2025-2026) :
+ * Sessions CCP MP 2000-2024 — modele de publication Phase 2.57 (evolution de 2.41) :
  * enonces en liens officiels externes CCINP verifies (2014-2024 directs ;
- * 2000-2013 via la page annales officielle), corriges tiers en liens externes
- * chez l'auteur (Maths-France, pages verifiees HTTP 200). Aucune copie de PDF
- * tiers n'est hebergee : les 100 PDF extraits sont preserves dans l'archive
- * locale privee hors depot (`MP_LIBRARY_LOCAL_ARCHIVE/ccp-annales-2000-2024`),
- * avec leurs manifestes SHA-256.
- */
+ * 2000-2013 via la page annales officielle), corriges tiers en PDF directs
+ * verifies chez leurs auteurs (GET/Range 206 + %PDF- + en-tete de session
+ * controles le 2026-12-09 ; Maths-France 42 refs, AlloSchool 8 refs sans
+ * corrige chez Maths-France), avec landingHref vers la page de l'auteur.
+ * Aucune copie de PDF tiers n'est hebergee : les 100 PDF extraits sont
+ * preserves dans l'archive locale privee hors depot
+ * (`MP_LIBRARY_LOCAL_ARCHIVE/ccp-annales-2000-2024`), avec leurs manifestes.
+*/
 export type CcpDocSource = "official" | "official-archive" | "third-party";
-export interface CcpSessionDocument { href: string; source: CcpDocSource; pages: number; }
+export interface CcpSessionDocument {
+  href: string;
+  source: CcpDocSource;
+  pages: number;
+  /** Page source chez l'auteur (contexte/attribution), quand href est un PDF direct externe. */
+  landingHref?: string;
+  /** Nom de la source tierce de correction (Maths-France, AlloSchool). */
+  sourceName?: string;
+}
 export interface CcpSessionSubject { id: "maths1" | "maths2"; label: string; enonce: CcpSessionDocument; corrige: CcpSessionDocument; }
 export interface CcpSession { year: number; subjects: CcpSessionSubject[]; }
 
@@ -28,7 +38,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 4
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2000",
+          "href": "https://www.alloschool.com/assets/documents/course-236/ccp-maths-1-mp-2000-corrige.pdf",
+          "landingHref": "https://www.alloschool.com/element/29866",
+          "sourceName": "AlloSchool",
           "source": "third-party",
           "pages": 4
         }
@@ -42,7 +54,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 7
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2000",
+          "href": "https://www.alloschool.com/assets/documents/course-236/ccp-maths-2-mp-2000-corrige.pdf",
+          "landingHref": "https://www.alloschool.com/element/29868",
+          "sourceName": "AlloSchool",
           "source": "third-party",
           "pages": 5
         }
@@ -61,7 +75,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 5
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2001",
+          "href": "https://www.alloschool.com/assets/documents/course-236/ccp-maths-1-mp-2001-corrige.pdf",
+          "landingHref": "https://www.alloschool.com/element/29869",
+          "sourceName": "AlloSchool",
           "source": "third-party",
           "pages": 3
         }
@@ -75,7 +91,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 6
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2001",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2001_MP_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2001",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 7
         }
@@ -94,7 +112,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 5
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2002",
+          "href": "https://www.alloschool.com/assets/documents/course-236/ccp-maths-1-mp-2002-corrige.pdf",
+          "landingHref": "https://www.alloschool.com/element/29874",
+          "sourceName": "AlloSchool",
           "source": "third-party",
           "pages": 5
         }
@@ -108,7 +128,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 5
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2002",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2002_MP_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2002",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 7
         }
@@ -127,7 +149,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 5
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2003",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2003_MP_M1_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2003",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 8
         }
@@ -141,7 +165,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 6
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2003",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2003_MP_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2003",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 9
         }
@@ -160,7 +186,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 5
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2004",
+          "href": "https://www.alloschool.com/assets/documents/course-236/ccp-maths-1-mp-2004-corrige.pdf",
+          "landingHref": "https://www.alloschool.com/element/29882",
+          "sourceName": "AlloSchool",
           "source": "third-party",
           "pages": 7
         }
@@ -174,7 +202,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 6
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2004",
+          "href": "https://www.alloschool.com/assets/documents/course-236/ccp-maths-2-mp-2004-corrige.pdf",
+          "landingHref": "https://www.alloschool.com/element/29884",
+          "sourceName": "AlloSchool",
           "source": "third-party",
           "pages": 8
         }
@@ -193,7 +223,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 5
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2005",
+          "href": "https://www.alloschool.com/assets/documents/course-236/ccp-maths-1-mp-2005-corrige.pdf",
+          "landingHref": "https://www.alloschool.com/element/29886",
+          "sourceName": "AlloSchool",
           "source": "third-party",
           "pages": 3
         }
@@ -207,7 +239,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 5
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2005",
+          "href": "https://www.alloschool.com/assets/documents/course-236/ccp-maths-2-mp-2005-corrige.pdf",
+          "landingHref": "https://www.alloschool.com/element/29888",
+          "sourceName": "AlloSchool",
           "source": "third-party",
           "pages": 5
         }
@@ -226,7 +260,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 5
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2006",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2006_MP_M1_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2006",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 10
         }
@@ -240,7 +276,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 6
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2006",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2006_MP_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2006",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 6
         }
@@ -259,7 +297,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 6
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2007",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2007_MP_M1_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2007",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 9
         }
@@ -273,7 +313,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 6
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2007",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2007_MP_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2007",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 8
         }
@@ -292,7 +334,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 5
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2008",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2008_MP_M1_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2008",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 9
         }
@@ -306,7 +350,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 4
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2008",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2008_MP_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2008",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 6
         }
@@ -325,7 +371,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 4
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2009",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2009_MP_M1_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2009",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 6
         }
@@ -339,7 +387,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 4
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2009",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2009_MP_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2009",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 6
         }
@@ -358,7 +408,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 4
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2010",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2010_MP_M1_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2010",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 7
         }
@@ -372,7 +424,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 4
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2010",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2010_MP_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2010",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 5
         }
@@ -391,7 +445,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 4
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2011",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2011_MP_M1_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2011",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 7
         }
@@ -405,7 +461,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 4
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2011",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2011_MP_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2011",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 6
         }
@@ -424,7 +482,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 4
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2012",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2012_MP_M1_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2012",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 6
         }
@@ -438,7 +498,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 4
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2012",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2012_MP_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2012",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 7
         }
@@ -457,7 +519,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 4
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2013",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2013_MP_M1_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2013",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 8
         }
@@ -471,7 +535,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 5
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2013",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2013_MP_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2013",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 5
         }
@@ -490,7 +556,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 8
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2014",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2014_MP_M1_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2014",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 7
         }
@@ -504,7 +572,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 8
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2014",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2014_MP_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2014",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 7
         }
@@ -523,7 +593,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 4
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2015",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2015_MP_M1_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2015",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 8
         }
@@ -537,7 +609,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 8
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2015",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2015_MP_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2015",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 6
         }
@@ -556,7 +630,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 4
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2016",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2016_MP_M1_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2016",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 8
         }
@@ -570,7 +646,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 8
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2016",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2016_MP_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2016",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 7
         }
@@ -589,7 +667,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 4
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2017",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2017_MP_M1_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2017",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 7
         }
@@ -603,7 +683,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 8
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2017",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2017_MP_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2017",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 6
         }
@@ -622,7 +704,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 8
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2018",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2018_MP_M1_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2018",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 7
         }
@@ -636,7 +720,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 8
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2018",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2018_MP_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2018",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 8
         }
@@ -655,7 +741,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 4
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2019",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2019_MP_M1_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2019",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 8
         }
@@ -669,7 +757,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 8
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2019",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2019_MP_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2019",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 6
         }
@@ -688,7 +778,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 8
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2020",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2020_MP_M1_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2020",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 10
         }
@@ -702,7 +794,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 4
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2020",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2020_MP_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2020",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 7
         }
@@ -721,7 +815,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 8
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2021",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2021_MP_M1_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2021",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 7
         }
@@ -735,7 +831,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 4
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2021",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2021_MP_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2021",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 6
         }
@@ -754,7 +852,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 8
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2022",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2022_MP_M1_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2022",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 7
         }
@@ -768,7 +868,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 8
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2022",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2022_MP_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2022",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 6
         }
@@ -787,7 +889,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 8
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2023",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2023_MxP_M1_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2023",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 15
         }
@@ -801,7 +905,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 8
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2023",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2023_MPc_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2023",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 15
         }
@@ -820,7 +926,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 4
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2024",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2024_uMP_M1_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2024",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 17
         }
@@ -834,7 +942,9 @@ export const ccpSessions: CcpSession[] = [
           "pages": 8
         },
         "corrige": {
-          "href": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2024",
+          "href": "https://maths-france.fr/wp-content/uploads/CCP_2024_MP_MjPI_M2_corrige.pdf",
+          "landingHref": "https://maths-france.fr/math-spe/problemes/ccinp/ccinp-2024",
+          "sourceName": "Maths-France",
           "source": "third-party",
           "pages": 15
         }

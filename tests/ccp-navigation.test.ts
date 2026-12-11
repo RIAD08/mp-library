@@ -53,11 +53,13 @@ describe("Phase 2.40 : sessions CCP 2000-2024 fusionnées dans la page CCP", () 
     assert.match(page, /CCP_2026_M2_Corrige_Complet\.pdf/);
   });
 
-  test("100 documents : 25 ans (2000-2024) × (M1+M2) × (énoncé+corrigé), 657 pages, liens externes uniquement", async () => {
+  test("100 documents : 25 ans (2000-2024) × (M1+M2) × (énoncé+corrigé), 657 pages, corrigés en PDF directs externes vérifiés (Phase 2.57)", async () => {
     const { ccpSessions } = await import("../data/ccp-sessions.ts");
     assert.equal(ccpSessions.length, 25);
     let totalPages = 0;
     let count = 0;
+    let mfDirect = 0;
+    let alloDirect = 0;
     for (let i = 0; i < ccpSessions.length; i += 1) {
       const session = ccpSessions[i];
       assert.equal(session.year, 2000 + i);
@@ -71,12 +73,40 @@ describe("Phase 2.40 : sessions CCP 2000-2024 fusionnées dans la page CCP", () 
         assert.doesNotMatch(subject.enonce.href, /\/documents\/ccp\/annales\//);
         count += 1;
         totalPages += subject.corrige.pages;
-        assert.match(subject.corrige.href, /^https:\/\/maths-france\.fr\/math-spe\/problemes\/ccinp\//);
+        // Phase 2.57 : href = PDF direct chez l'auteur (jamais une copie hébergée),
+        // landingHref = page de l'auteur, sourceName attribue la source.
+        assert.match(
+          subject.corrige.href,
+          /^https:\/\/(maths-france\.fr\/wp-content\/uploads\/[^"]+_corrige\.pdf|www\.alloschool\.com\/assets\/documents\/course-236\/[^"]+-corrige\.pdf)$/,
+        );
         assert.doesNotMatch(subject.corrige.href, /\/documents\/ccp\/annales\//);
+        assert.ok(subject.corrige.landingHref, "landingHref auteur requis");
+        assert.notEqual(subject.corrige.landingHref, subject.corrige.href);
+        if (subject.corrige.sourceName === "Maths-France") {
+          mfDirect += 1;
+          assert.match(subject.corrige.landingHref!, /^https:\/\/maths-france\.fr\/math-spe\/problemes\/ccinp\//);
+        } else {
+          assert.equal(subject.corrige.sourceName, "AlloSchool");
+          alloDirect += 1;
+          assert.match(subject.corrige.landingHref!, /^https:\/\/www\.alloschool\.com\/element\/\d+$/);
+        }
       }
     }
     assert.equal(count, 100);
     assert.equal(totalPages, 657);
+    assert.equal(mfDirect, 42);
+    assert.equal(alloDirect, 8);
+  });
+
+  test("Phase 2.57 : bouton PDF direct chez l'auteur + lien Page de l'auteur, badges secondaires", () => {
+    const page = read("app/ccp-enonces-corriges/page.tsx");
+    assert.match(page, /Télécharger le PDF chez l&apos;auteur/);
+    assert.match(page, /Page de l&apos;auteur/);
+    assert.match(page, /CORRIGÉ SECONDAIRE — PDF CHEZ/);
+    assert.match(page, /MP Library n'héberge aucune copie/);
+    // Les brouillons 2025 restent étiquetés non vérifiés.
+    assert.match(page, /BROUILLON NON VÉRIFIÉ/);
+    assert.match(page, /CORRIGÉ ORIGINAL MP LIBRARY — NON VÉRIFIÉ/);
   });
 
   test("aucune copie locale des annales 2000-2024 dans public/ (archive privée hors déploiement)", () => {
@@ -95,7 +125,7 @@ describe("Phase 2.40 : sessions CCP 2000-2024 fusionnées dans la page CCP", () 
     const page = read("app/ccp-enonces-corriges/page.tsx");
     const data = read("data/ccp-sessions.ts");
     assert.match(data, /Corrigés secondaires non officiels/);
-    assert.match(page, /CORRIGÉ SECONDAIRE — LIEN EXTERNE/);
+    assert.match(page, /CORRIGÉ SECONDAIRE — PDF CHEZ/);
     assert.doesNotMatch(page, /CORRIGÉ SECONDAIRE OFFICIEL/);
   });
 
