@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { BreadcrumbJsonLd } from "@/components/BreadcrumbJsonLd";
+import { ChapterJsonLd } from "@/components/ChapterJsonLd";
 import {
   chapterPath,
   chapterProfiles,
@@ -19,6 +20,34 @@ export function generateStaticParams() {
 
 function partFor(profile: ChapterProfile): string | null {
   return curriculumNodes.find((n) => n.profile.id === profile.id)?.part ?? null;
+}
+
+/**
+ * Chapitres voisins dans le même regroupement du catalogue : même partie
+ * (Physique, `physicsChapterParts`) ou même bloc de numérotation
+ * (Mathématiques, présentation uniquement). Provenance affichée telle
+ * quelle dans la page — jamais présentée comme programme officiel.
+ */
+function catalogueNeighbours(profile: ChapterProfile): ChapterProfile[] {
+  const node = curriculumNodes.find((n) => n.profile.id === profile.id);
+  if (node?.part) {
+    return (node.relatedIds ?? [])
+      .map((id) => chapterProfiles.find((p) => p.id === id))
+      .filter((p): p is ChapterProfile => Boolean(p));
+  }
+  // Bloc de numérotation : réservé aux mathématiques (les parties de
+  // physique sont couvertes ci-dessus ; sans partie mappée, aucun voisin).
+  if (profile.subject !== "maths") return [];
+  const bloc = profile.num <= 9 ? [1, 9] : [10, 18];
+  return chapterProfiles
+    .filter(
+      (p) =>
+        p.subject === profile.subject &&
+        p.id !== profile.id &&
+        p.num >= bloc[0] &&
+        p.num <= bloc[1],
+    )
+    .sort((a, b) => a.num - b.num);
 }
 
 function detailFor(profile: ChapterProfile): string {
@@ -86,6 +115,14 @@ export default async function ChapterPage({
           { name: profile.title, path: chapterPath(profile) },
         ]}
       />
+      <ChapterJsonLd
+        title={profile.title}
+        description={detailFor(profile)}
+        path={chapterPath(profile)}
+        subjectLabel={profile.subjectLabel}
+        essentialTitle={profile.essential.title}
+        essentialHref={profile.essential.href}
+      />
 
       <nav aria-label="Fil d'Ariane" className="mb-4">
         <ol className="flex items-center gap-2 text-xs text-muted">
@@ -115,7 +152,7 @@ export default async function ChapterPage({
       </h1>
       <p className="mt-3 max-w-3xl text-base leading-7 text-muted">{detailFor(profile)}</p>
 
-      <dl className="mt-8 space-y-4">
+      <div className="mt-8 space-y-4">
         <section className="rounded-2xl border border-line bg-surface p-5">
           <h2 className="text-lg font-bold text-heading">Cours essentiel</h2>
           <p className="mt-2 text-sm leading-6 text-muted">{profile.essential.detail}</p>
@@ -213,13 +250,42 @@ export default async function ChapterPage({
         </section>
 
         <section className="rounded-2xl border border-line bg-surface p-5">
+          <h2 className="text-lg font-bold text-heading">Organisation dans le catalogue</h2>
+          <p className="mt-2 text-sm leading-6 text-muted">
+            {partFor(profile)
+              ? `Partie « ${partFor(profile)} » du regroupement de physique du catalogue MP Library (inférence de la plateforme, non présentée comme programme officiel).`
+              : profile.subject === "maths"
+                ? `Chapitre ${String(profile.num).padStart(2, "0")} du catalogue ${subjectName} de MP Library, dans le bloc de numérotation ${profile.num <= 9 ? "01–09" : "10–18"} (présentation du catalogue uniquement, aucune classification officielle revendiquée).`
+                : `Chapitre ${String(profile.num).padStart(2, "0")} du catalogue ${subjectName} de MP Library.`}
+          </p>
+          {catalogueNeighbours(profile).length > 0 && (
+            <ul className="mt-3 space-y-1.5 text-sm">
+              {catalogueNeighbours(profile).map((neighbour) => (
+                <li key={neighbour.id}>
+                  <Link
+                    href={chapterPath(neighbour)}
+                    className="font-semibold text-brand hover:underline"
+                  >
+                    {String(neighbour.num).padStart(2, "0")} {neighbour.title}
+                  </Link>
+                  <span className="text-xs text-muted">
+                    {" "}
+                    — même regroupement du catalogue
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="rounded-2xl border border-line bg-surface p-5">
           <h2 className="text-lg font-bold text-heading">Prérequis et notions associées</h2>
           <p className="mt-2 text-sm text-muted">
             Non disponible — aucun prérequis officiel vérifié n&apos;est publié dans le
             catalogue de MP Library.
           </p>
         </section>
-      </dl>
+      </div>
 
       {(previous || next) && (
         <nav aria-label="Chapitres voisins dans le catalogue" className="mt-8 flex flex-wrap gap-2">

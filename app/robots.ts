@@ -11,13 +11,26 @@ export default function robots(): MetadataRoute.Robots {
         // Route technique du formulaire de feedback : inutile pour les moteurs.
         disallow: "/api/",
       },
-      // Recherche IA (ChatGPT Search) et moteurs classiques : accès explicite.
-      // GPTBot (collecte d'entraînement) hérite de la règle "*" ci-dessus —
-      // distinction indexation de recherche / entraînement laissée au choix
-      // du propriétaire (aucun blocage par défaut).
+      // Recherche IA et moteurs classiques : accès explicite pour chaque jeton
+      // de recherche documenté par son opérateur (OpenAI, Anthropic, Perplexity,
+      // Apple, Google, Microsoft). Un groupe nommé remplace la règle "*" :
+      // la restriction /api/ est donc répétée ici.
+      // Les jetons d'entraînement (GPTBot, ClaudeBot, Google-Extended, CCBot…)
+      // ne sont volontairement pas nommés : ils héritent de l'autorisation "*"
+      // ci-dessus — politique inchangée, décision distincte du propriétaire.
       {
-        userAgent: ["OAI-SearchBot", "ChatGPT-User", "Googlebot", "Bingbot"],
+        userAgent: [
+          "OAI-SearchBot",
+          "ChatGPT-User",
+          "Claude-SearchBot",
+          "Claude-User",
+          "PerplexityBot",
+          "Applebot",
+          "Googlebot",
+          "Bingbot",
+        ],
         allow: "/",
+        disallow: "/api/",
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

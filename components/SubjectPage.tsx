@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BreadcrumbJsonLd } from "@/components/BreadcrumbJsonLd";
 import { SubjectLibrary } from "@/components/SubjectLibrary";
+import { chapterPath, chapterProfiles } from "@/data/chapter-profiles";
 import {
   courseLabel,
   getSubjectLibraryChapters,
@@ -121,6 +122,42 @@ export function SubjectPage({ subject }: { subject: SubjectId }) {
           </p>
         </section>
       )}
+
+      <section
+        aria-labelledby="pages-chapitres-titre"
+        className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-6"
+      >
+        <h2
+          id="pages-chapitres-titre"
+          className="text-lg font-bold tracking-tight text-heading"
+        >
+          Pages dédiées par chapitre
+        </h2>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">
+          Chaque chapitre dispose d&apos;une page documentant son cours
+          essentiel en PDF, ses résumés associés et ses exercices du
+          catalogue.
+        </p>
+        <ul className="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
+          {chapterProfiles
+            .filter((p) => p.subject === subject)
+            .sort((a, b) => a.num - b.num)
+            .map((profile) => (
+              <li key={profile.id}>
+                <Link
+                  href={chapterPath(profile)}
+                  className="font-semibold text-brand hover:underline"
+                >
+                  {String(profile.num).padStart(2, "0")} {profile.title}
+                </Link>
+                <span className="text-xs text-muted">
+                  {" "}
+                  — {profile.subjectLabel} MP/MP*
+                </span>
+              </li>
+            ))}
+        </ul>
+      </section>
 
       <SubjectLibrary
           chapters={getSubjectLibraryChapters(subject)}

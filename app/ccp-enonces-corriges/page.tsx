@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BreadcrumbJsonLd } from "@/components/BreadcrumbJsonLd";
 import { ccpCorrigeNotice, ccpSessions } from "@/data/ccp-sessions";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
   title: "CCP énoncés et corrigés — MP Mathématiques 1 & 2 (2000–2026)",
@@ -111,6 +111,59 @@ const subjects: Subject[] = [
   },
 ];
 
+/**
+ * Liste structurée des 54 corrigés (données factuelles du catalogue) :
+ * chaque élément pointe le PDF direct — chez l'auteur pour 2000–2024,
+ * hébergé par MP Library pour les originaux 2025–2026. Aucune note ni
+ * qualification n'est déclarée.
+ */
+function CcpCorrigesJsonLd() {
+  const absolute = (href: string) =>
+    href.startsWith("http") ? href : new URL(href, SITE_URL).toString();
+  const items = [
+    ...ccpSessions.flatMap((session) =>
+      session.subjects.map((subject) => ({
+        name: `CCP MP ${session.year} — ${subject.label} : corrigé`,
+        url: absolute(subject.corrige.href),
+        description: `Corrigé secondaire non officiel — PDF direct chez ${subject.corrige.sourceName ?? "l'auteur"}`,
+      })),
+    ),
+    ...subjects.map((s) => ({
+      name: `CCP MP ${s.year} — ${s.subject} : corrigé`,
+      url: absolute(s.corrige.href ?? ""),
+      // Statut repris du badge visible de la carte (ex. « BROUILLON NON VÉRIFIÉ » en 2025).
+      description: `Corrigé original MP Library — ${s.corrige.badge
+        .replace(/^CORRIGÉ ORIGINAL MP LIBRARY — /, "")
+        .toLowerCase()}`,
+    })),
+  ];
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Corrigés CCP MP Mathématiques 1 et 2 (2000–2026)",
+    numberOfItems: items.length,
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: {
+        "@type": "LearningResource",
+        name: item.name,
+        description: item.description,
+        url: item.url,
+        encodingFormat: "application/pdf",
+        inLanguage: "fr-FR",
+      },
+    })),
+  };
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+    />
+  );
+}
+
 function badgeClass(status: DocStatus): string {
   if (status === "external" || status === "local")
     return "bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/30 dark:text-blue-200 dark:border-blue-800";
@@ -214,6 +267,7 @@ export default function CcpEnoncesCorrigesPage() {
           { name: "CCP énoncés et corrigés", path: "/ccp-enonces-corriges" },
         ]}
       />
+      <CcpCorrigesJsonLd />
       <nav aria-label="Fil d'Ariane" className="mb-4">
         <ol className="flex items-center gap-2 text-xs text-muted">
           <li><Link href="/" className="hover:text-brand transition-colors">Accueil</Link></li>
