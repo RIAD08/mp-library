@@ -11,6 +11,7 @@ import {
   getChapterProfileBySlug,
   type ChapterProfile,
 } from "@/data/chapter-profiles";
+import { chapterGuides } from "@/data/chapter-guides";
 import { curriculumNodes } from "@/data/curriculum-map";
 import { pageMetadata } from "@/lib/seo";
 
@@ -175,6 +176,23 @@ export default async function ChapterPage({
             </a>
           </p>
         </section>
+
+        {chapterGuides[profile.id] && (
+          <section className="rounded-2xl border border-line bg-surface p-5">
+            <h2 className="text-lg font-bold text-heading">Repères du chapitre</h2>
+            <p className="mt-2 text-sm leading-6 text-muted">
+              {chapterGuides[profile.id].intro}
+            </p>
+            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-6 text-muted">
+              {chapterGuides[profile.id].notions.map((notion) => (
+                <li key={notion.slice(0, 48)}>{notion}</li>
+              ))}
+            </ul>
+            <p className="mt-3 text-sm leading-6 text-muted">
+              {chapterGuides[profile.id].exemple}
+            </p>
+          </section>
+        )}
 
         <section className="rounded-2xl border border-line bg-surface p-5">
           <h2 className="text-lg font-bold text-heading">Résumés de cours associés</h2>

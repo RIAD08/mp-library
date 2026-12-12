@@ -59,9 +59,46 @@ const mathsSummaryAssociations: Record<
   "RESUME_Structures_algebriques.pdf": { chapters: [1], status: "partielle" },
 };
 
-function exerciseMatchesMathsChapter(exercise: Exercise, essentialTitle: string): boolean {
+/**
+ * Alias explicites étiquette `chapter` d'exercice → numéro d'essentiel,
+ * pour les étiquettes qui ne sont pas le titre essentiel exact mais dont
+ * le rattachement est déjà établi dans ce dépôt (associations de résumés
+ * ci-dessus, Phase 2.31A.2) :
+ * - « Espaces euclidiens et préhilbertiens » : mêmes mots que le titre du
+ *   chapitre 14 (« Espaces préhilbertiens et euclidiens »), ordre différent.
+ * - « Espaces préhilbertiens réels » : dénomination du résumé déjà associé
+ *   (partiellement) au chapitre 14.
+ * - « Moments d'une variable aléatoire » : dénomination du résumé déjà
+ *   associé (partiellement) au chapitre 16.
+ * - « Topologie des espaces vectoriels normés » : contient le titre exact
+ *   du chapitre 4 ; le résumé de topologie est déjà associé au chapitre 4.
+ * - « Intégrales généralisées et à paramètre » : reprend les thèmes des
+ *   deux résumés déjà associés (partiellement) au chapitre 12.
+ * Volontairement NON associées (ambiguës entre plusieurs essentiels) :
+ * « Algèbre linéaire — projecteurs et symétries » et « Algèbre linéaire —
+ * hyperplans et différences finies ». Les exercices sans `chapter` le
+ * restent également.
+ */
+const mathsExerciseChapterAliases: Record<string, number> = {
+  "Espaces euclidiens et préhilbertiens": 14,
+  "Espaces préhilbertiens réels": 14,
+  "Moments d'une variable aléatoire": 16,
+  "Topologie des espaces vectoriels normés": 4,
+  "Intégrales généralisées et à paramètre": 12,
+};
+
+function exerciseMatchesMathsChapter(
+  exercise: Exercise,
+  essentialTitle: string,
+  essentialNum: number,
+): boolean {
   if (exercise.subject !== "maths" || !exercise.chapter) return false;
-  return normalizeSearchText(exercise.chapter) === normalizeSearchText(essentialTitle);
+  const chapterLabel: string = exercise.chapter;
+  const aliasNum = Object.entries(mathsExerciseChapterAliases).find(
+    ([label]) => normalizeSearchText(label) === normalizeSearchText(chapterLabel),
+  )?.[1];
+  if (aliasNum !== undefined) return aliasNum === essentialNum;
+  return normalizeSearchText(chapterLabel) === normalizeSearchText(essentialTitle);
 }
 
 function exerciseMatchesPhysiqueChapter(exercise: Exercise, essentialTitle: string): boolean {
@@ -96,7 +133,7 @@ function mathsProfile(num: number, title: string, href: string, pages: number): 
     },
     summaries,
     exercises: exercises
-      .filter((e) => exerciseMatchesMathsChapter(e, title))
+      .filter((e) => exerciseMatchesMathsChapter(e, title, num))
       .map((exercise) => ({ exercise })),
     prerequisites: null,
     concepts: null,

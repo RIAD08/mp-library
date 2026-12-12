@@ -9,6 +9,9 @@ export const metadata: Metadata = pageMetadata({
   description:
     "Personnalisez MP Library : thème clair, sombre ou système, et couleur d'accent libre (spectre complet, HEX, RGB, HSL) avec aperçu en direct. Préférences locales, sans compte.",
   path: "/parametres",
+  // Page-outil de préférences locales (aucun contenu éditorial) : hors
+  // indexation, comme /espace, /feedback et /pov.
+  index: false,
 });
 
 export default function ParametresPage() {

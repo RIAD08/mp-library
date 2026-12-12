@@ -10,6 +10,9 @@ export const metadata: Metadata = pageMetadata({
   description:
     "Espace personnel local MP Library : favoris, consultations récentes, progression par chapitre, planificateur et double compteur de temps d'étude. Sans compte, données uniquement dans ce navigateur.",
   path: "/espace",
+  // Page-outil personnelle (données locales au navigateur, aucun contenu
+  // éditorial serveur) : hors indexation, comme /feedback et /pov.
+  index: false,
 });
 
 export default function EspacePage() {
