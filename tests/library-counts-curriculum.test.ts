@@ -29,10 +29,11 @@ describe("compteurs dynamiques de bibliothèque", () => {
     assert.equal(counts.physique.cours, 27);
     assert.equal(counts.physique.resume, 13);
     assert.equal(counts.maths.annale, 100);
-    assert.equal(counts.physique.annale, 0);
-    assert.equal(counts.total, 171);
+    // 42 énoncés CCP Physique PC (section indépendante, Phase PC).
+    assert.equal(counts.physique.annale, 42);
+    assert.equal(counts.total, 213);
     assert.equal(counts.maths.total, 131);
-    assert.equal(counts.physique.total, 40);
+    assert.equal(counts.physique.total, 82);
   });
 
   test("ajouter une ressource met à jour le bon compteur", () => {
@@ -49,7 +50,7 @@ describe("compteurs dynamiques de bibliothèque", () => {
     const counts = getLibraryCounts(extended);
     assert.equal(counts.maths.resume, 14);
     assert.equal(counts.maths.cours, 18);
-    assert.equal(counts.total, 172);
+    assert.equal(counts.total, 214);
   });
 
   test("retirer une ressource met à jour le bon compteur", () => {
@@ -58,7 +59,7 @@ describe("compteurs dynamiques de bibliothèque", () => {
     );
     const counts = getLibraryCounts(reduced);
     assert.equal(counts.physique.cours, 0);
-    assert.equal(counts.physique.total, 13);
+    assert.equal(counts.physique.total, 55);
   });
 
   test("les filtres de recherche ne modifient pas les totaux du catalogue", () => {
@@ -68,7 +69,7 @@ describe("compteurs dynamiques de bibliothèque", () => {
       type: "resume",
     });
     assert.ok(filtered.length < searchResources.length);
-    assert.equal(getLibraryCounts().total, 171);
+    assert.equal(getLibraryCounts().total, 213);
     assert.equal(getLibraryCounts().physique.resume, 13);
   });
 });

@@ -102,7 +102,8 @@ const sections: { heading: string; links: SideLink[] }[] = [
     links: [
       { href: "/cartographie", label: "Cartographie du programme", icon: "cartographie" },
       { href: "/exercices", label: "Exercices", icon: "exercices" },
-      { href: "/ccp-enonces-corriges", label: "CCP énoncés et corrigés", icon: "ccp" },
+      { href: "/ccp-enonces-corriges", label: "CCP Maths", icon: "ccp" },
+      { href: "/ccp-physique-pc", label: "CCP Physique PC", icon: "ccp" },
     ],
   },
   {

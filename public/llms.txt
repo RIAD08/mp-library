@@ -1,10 +1,10 @@
 # CPGE MP Library
 
-> Bibliothèque gratuite pour les étudiants marocains en CPGE MP/MP* : cours essentiels et résumés de mathématiques et de physique en PDF, exercices, cartographie du catalogue et annales CCP MP 2000–2026 (énoncés officiels CCINP, corrigés secondaires chez leurs auteurs ou originaux MP Library). Aucune inscription.
+> Bibliothèque gratuite pour les étudiants marocains en CPGE MP/MP* : cours essentiels et résumés de mathématiques et de physique en PDF, exercices, cartographie du catalogue et annales CCP MP et Physique PC 2000–2026 (énoncés officiels CCINP, corrigés secondaires chez leurs auteurs ou originaux MP Library). Aucune inscription.
 
 ## Groupes de pages
 
-- Pages principales (7 pages)
+- Pages principales (8 pages)
 - Chapitres de mathématiques (pages dédiées) (18 pages)
 - Chapitres de physique (pages dédiées) (27 pages)
 
@@ -13,6 +13,7 @@
 - [CPGE MP Library — Cours et fiches CPGE MP/MP* au Maroc](https://mp-library-omega.vercel.app): Bibliothèque gratuite pour les étudiants marocains en CPGE MP/MP* : cours de physique et fiches de maths (analyse, algèbre) en PDF, sans inscription.
 - [Cartographie du programme MP/MP* — Mathématiques et Physique](https://mp-library-omega.vercel.app/cartographie): Carte interactive du programme MP/MP* : chapitres de mathématiques et de physique, cours essentiels, résumés, exercices associés et progression personnelle. Relations issues des catalogues du site, sans…
 - [CCP énoncés et corrigés — MP Mathématiques 1 & 2 (2000–2026)](https://mp-library-omega.vercel.app/ccp-enonces-corriges): Archive unique CCP MP par session (2000–2026 quand disponible) : Mathématiques 1 et 2, énoncés officiels ou reproductions fidèles et corrigés, secondaires non officiels pour 2000–2024, originaux MP Library…
+- [CCP Physique PC énoncés — CCINP PC 2000–2026](https://mp-library-omega.vercel.app/ccp-physique-pc): Énoncés CCP/CCINP Physique filière PC vérifiés (2000–2026) : Physique 1 et 2 jusqu'en 2014, épreuve unique de Physique depuis 2015. Liens officiels CCINP ou Doc-Solus contrôlés ; aucun corrigé public direct n'a été trouvé lors de la récolte du 2026-12-15 — statut indiqué par épreuve.
 - [Exercices CPGE MP/MP* — CNC, CCINP, CCP](https://mp-library-omega.vercel.app/exercices): Exercices par chapitre pour la CPGE MP/MP* : extraits CNC, CCINP et CCP classés par partie, catégorie, concours et année. Les annales complètes par session sont dans CCP énoncés et corrigés.
 - [Cours de maths MP/MP* en PDF — cours essentiels, résumés, Analyse & Algèbre](https://mp-library-omega.vercel.app/maths): Cours essentiels et résumés de mathématiques MP/MP* en PDF : analyse (intégrales, séries entières, équations différentielles) et algèbre (réduction des endomorphismes, espaces préhilbertiens, géométrie).…
 - [Cours de physique CPGE MP/MP* — 27 cours PDF](https://mp-library-omega.vercel.app/physique): 27 cours de physique pour la CPGE MP/MP* au Maroc : mécanique, électromagnétisme, optique, thermodynamique et physique quantique, en PDF.

@@ -22,6 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...(hasPublishedExercises ? [{ url: `${SITE_URL}/exercices` }] : []),
     ...(hasPublishedPovResources ? [{ url: `${SITE_URL}/pov` }] : []),
     { url: `${SITE_URL}/ccp-enonces-corriges` },
+    { url: `${SITE_URL}/ccp-physique-pc` },
     { url: `${SITE_URL}/cartographie` },
     { url: `${SITE_URL}/sources` },
     ...chapterProfiles.map((profile) => ({

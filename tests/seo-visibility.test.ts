@@ -63,7 +63,7 @@ describe("Visibilité SEO/IA : llms.txt", () => {
     assert.ok(existsSync(llmsPath), "public/llms.txt manquant");
     const llms = readFileSync(llmsPath, "utf8");
     const urls = [...llms.matchAll(/\]\((https:\/\/[^)]+)\)/g)].map((m) => m[1]);
-    assert.ok(urls.length >= 52, `llms.txt devrait lier au moins les 52 URLs du sitemap (vu ${urls.length})`);
+    assert.ok(urls.length >= 53, `llms.txt devrait lier au moins les 53 URLs du sitemap (vu ${urls.length})`);
     for (const u of urls) {
       assert.ok(u.startsWith("https://mp-library-omega.vercel.app"), `hôte non canonique : ${u}`);
     }
@@ -80,11 +80,12 @@ describe("Visibilité SEO/IA : llms.txt", () => {
       ...(hasPublishedExercises ? [`${BASE}/exercices`] : []),
       ...(hasPublishedPovResources ? [`${BASE}/pov`] : []),
       `${BASE}/ccp-enonces-corriges`,
+      `${BASE}/ccp-physique-pc`,
       `${BASE}/cartographie`,
       `${BASE}/sources`,
       ...chapterProfiles.map((p) => `${BASE}${chapterPath(p)}`),
     ]);
-    assert.equal(sitemapUrls.size, 52);
+    assert.equal(sitemapUrls.size, 53);
     for (const u of urls) {
       assert.ok(sitemapUrls.has(u), `URL llms.txt hors sitemap : ${u}`);
     }

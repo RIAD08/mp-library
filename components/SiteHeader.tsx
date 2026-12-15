@@ -12,7 +12,8 @@ const links = [
   { href: "/physique", label: "Physique" },
   { href: "/exercices", label: "Exercices" },
   { href: "/cartographie", label: "Cartographie" },
-  { href: "/ccp-enonces-corriges", label: "CCP énoncés et corrigés" },
+  { href: "/ccp-enonces-corriges", label: "CCP Maths" },
+  { href: "/ccp-physique-pc", label: "Physique PC" },
   { href: "/espace", label: "Mon espace" },
   { href: "/parametres", label: "Paramètres" },
   { href: "/pov", label: "POV" },
@@ -92,7 +93,7 @@ export function SiteHeader() {
                       href={link.href}
                       aria-current={active ? "page" : undefined}
                       onClick={() => setOpen(false)}
-                      className={`flex min-h-10 items-center rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-all ${
+                      className={`flex min-h-10 items-center rounded-lg px-2.5 py-1.5 text-sm font-semibold transition-all ${
                         active
                           ? "bg-brand text-on-brand shadow-xs"
                           : "text-foreground/80 hover:bg-background hover:text-foreground"

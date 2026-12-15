@@ -210,7 +210,9 @@ export function GlobalSearch() {
                     }
                     aria-label={
                       resource.type === "annale"
-                        ? `Consulter ${resource.title} dans CCP énoncés et corrigés`
+                        ? resource.href.startsWith("/ccp-physique-pc")
+                          ? `Consulter ${resource.title} dans CCP Physique PC`
+                          : `Consulter ${resource.title} dans CCP énoncés et corrigés`
                         : `Consulter ${resource.title} (PDF, nouvel onglet)`
                     }
                     className="inline-flex min-h-9 items-center justify-center rounded-lg bg-brand px-3.5 text-xs font-semibold text-on-brand transition-colors hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-brand"

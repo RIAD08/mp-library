@@ -15,19 +15,20 @@ const bySubjectType = (subject: string, type: string) =>
   searchResources.filter((r) => r.subject === subject && r.type === type);
 
 describe("recherche globale : catalogue", () => {
-  test("171 ressources uniques : 71 cours/résumés + 100 annales CCP 2000-2024", () => {
-    assert.equal(searchResources.length, 171);
+  test("213 ressources uniques : 71 cours/résumés + 100 annales Maths + 42 énoncés Physique PC", () => {
+    assert.equal(searchResources.length, 213);
     assert.equal(bySubjectType("maths", "cours").length, 18);
     assert.equal(bySubjectType("maths", "resume").length, 13);
     assert.equal(bySubjectType("physique", "cours").length, 27);
     assert.equal(bySubjectType("physique", "resume").length, 13);
     assert.equal(bySubjectType("maths", "annale").length, 100);
+    assert.equal(bySubjectType("physique", "annale").length, 42);
     assert.equal(mathsEssentials.length, 18);
   });
 
   test("ids et hrefs uniques, aucun doublon", () => {
-    assert.equal(new Set(searchResources.map((r) => r.id)).size, 171);
-    assert.equal(new Set(searchResources.map((r) => r.href)).size, 171);
+    assert.equal(new Set(searchResources.map((r) => r.id)).size, 213);
+    assert.equal(new Set(searchResources.map((r) => r.href)).size, 213);
   });
 
   test("chaque href pointe vers un fichier existant (public ou Mathematics/)", () => {
@@ -58,6 +59,21 @@ describe("recherche globale : catalogue", () => {
         assert.match(
           resource.downloadHref,
           /^https:\/\/(www\.concours-commun-inp\.fr|maths-france\.fr|www\.alloschool\.com)\//,
+        );
+      } else if (resource.href.startsWith("/ccp-physique-pc#ccp-pc-")) {
+        // Annales Physique PC : même convention d'ancre que les Maths.
+        const component = readFileSync(
+          path.join(root, "app/ccp-physique-pc/page.tsx"),
+          "utf8",
+        );
+        assert.ok(
+          component.includes("ccp-pc-${session.year}-${subject.id}-"),
+          `ancre PC introuvable pour ${resource.href}`,
+        );
+        assert.ok(resource.downloadHref, `downloadHref manquant pour ${resource.href}`);
+        assert.match(
+          resource.downloadHref,
+          /^https:\/\/(www\.concours-commun-inp\.fr|www\.doc-solus\.fr)\//,
         );
       } else {
         const file = path.join(root, "public", decodeURIComponent(resource.href));
@@ -93,13 +109,13 @@ describe("recherche globale : normalisation", () => {
 describe("recherche globale : filtres combinés", () => {
   test("filtre matière seul", () => {
     assert.equal(filterSearchResources(searchResources, { subject: "maths" }).length, 131);
-    assert.equal(filterSearchResources(searchResources, { subject: "physique" }).length, 40);
+    assert.equal(filterSearchResources(searchResources, { subject: "physique" }).length, 82);
   });
 
   test("filtre type seul", () => {
     assert.equal(filterSearchResources(searchResources, { type: "cours" }).length, 45);
     assert.equal(filterSearchResources(searchResources, { type: "resume" }).length, 26);
-    assert.equal(filterSearchResources(searchResources, { type: "annale" }).length, 100);
+    assert.equal(filterSearchResources(searchResources, { type: "annale" }).length, 142);
   });
 
   test("recherche CCP par année, matière et nature", () => {
@@ -138,6 +154,6 @@ describe("recherche globale : filtres combinés", () => {
   });
 
   test("requête vide : tous les documents du filtre", () => {
-    assert.equal(filterSearchResources(searchResources, {}).length, 171);
+    assert.equal(filterSearchResources(searchResources, {}).length, 213);
   });
 });

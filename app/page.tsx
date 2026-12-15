@@ -61,7 +61,7 @@ export default function Home() {
                 {
                   label: "Ressources",
                   value: counts.total,
-                  hint: "71 cours et résumés + 100 annales CCP référencées",
+                  hint: "71 cours et résumés + 142 annales CCP référencées (Maths et Physique PC)",
                 },
                 { label: "Cours essentiels", value: counts.maths.cours + counts.physique.cours },
                 { label: "Résumés de cours", value: counts.maths.resume + counts.physique.resume },

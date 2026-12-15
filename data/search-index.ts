@@ -1,12 +1,13 @@
 /**
  * Index de recherche global (client-side, métadonnées uniquement).
  *
- * Ressources couvertes (171 uniques) :
+ * Ressources couvertes (213 uniques) :
  * - Mathématiques essentielles : 18 chapitres (`data/maths-essentiels`)
  * - Mathématiques résumés : 13 fiches (`data/placeholders`, kind « Résumé »)
  * - Physique essentiels : 27 cours (`data/physique-courses`)
  * - Physique résumés : 13 fiches (`data/physique-resumes`)
  * - Annales CCP MP 2000–2024 : 100 documents individuels (`data/ccp-sessions`, Phases 2.38/2.40)
+ * - Annales CCP Physique PC 2000–2026 : 42 énoncés (`data/ccp-physique-pc-sessions`, récolte PC)
  *
  * Aucune recherche dans le contenu des PDFs : seuls titre, nom de fichier,
  * description, matière et type sont interrogés. Les URLs proviennent
@@ -21,6 +22,7 @@ import { physiqueCourses } from "./physique-courses.ts";
 import { physiqueResumes } from "./physique-resumes.ts";
 import { mathsEssentials } from "./maths-essentials.ts";
 import { ccpSessions } from "./ccp-sessions.ts";
+import { ccpPcSessions } from "./ccp-physique-pc-sessions.ts";
 
 export type SearchSubjectFilter = "all" | SubjectId;
 export type SearchTypeFilter = "all" | "cours" | "resume" | "annale";
@@ -167,13 +169,34 @@ const ccpAnnaleEntries: SearchResource[] = ccpSessions.flatMap((session) =>
   ]),
 );
 
-/** Index complet (171 ressources uniques), dans un ordre stable et déterministe. */
+// Annales CCP/CCINP Physique PC 2000-2026 : énoncés seuls (aucun corrigé
+// public direct trouvé lors de la récolte du 2026-12-15). Entrées distinctes
+// des annales Maths (préfixe ccp-pc-), même type « annale ».
+const ccpPcEntries: SearchResource[] = ccpPcSessions.flatMap((session) =>
+  session.subjects.map((subject) =>
+    buildEntry({
+      id: `ccp-pc-${session.year}-${subject.id}-enonce`,
+      title: `CCP PC ${session.year} — ${subject.label} · Énoncé`,
+      subject: "physique",
+      subjectLabel: "Physique",
+      type: "annale",
+      typeLabel: "Annale CCP",
+      href: `/ccp-physique-pc#ccp-pc-${session.year}-${subject.id}-enonce`,
+      downloadHref: subject.enonce.href,
+      fileName: `CCP_PC_PHYSIQUE_${session.year}.pdf`,
+      description: `Annale CCP/CCINP PC ${session.year} (${subject.label.toLowerCase()}), énoncé vérifié — lien externe ${subject.enonce.sourceName} (page CCP Physique PC). Corrigé non trouvé lors de la récolte du 2026-12-15.`,
+    }),
+  ),
+);
+
+/** Index complet (213 ressources uniques), dans un ordre stable et déterministe. */
 export const searchResources: SearchResource[] = [
   ...mathsEssentialsEntries,
   ...mathsResumeEntries,
   ...physiqueEssentialEntries,
   ...physiqueResumeEntries,
   ...ccpAnnaleEntries,
+  ...ccpPcEntries,
 ];
 
 /** Vrai si chaque mot de la requête normalisée figure dans le texte indexé. */

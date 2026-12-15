@@ -10,14 +10,17 @@ describe("Phase 2.40 : destination CCP unique, plus d'entrée Concours", () => {
   test("aucune entrée Concours dans le bandeau supérieur (desktop + mobile) ; CCP énoncés et corrigés présent", () => {
     const header = read("components/SiteHeader.tsx");
     assert.doesNotMatch(header, /href:\s*"\/concours"/);
-    assert.match(header, /href:\s*"\/ccp-enonces-corriges",\s*label:\s*"CCP énoncés et corrigés"/);
+    // Libellé « CCP Maths » depuis l'intégration PC (section dédiée séparée).
+    assert.match(header, /href:\s*"\/ccp-enonces-corriges",\s*label:\s*"CCP Maths"/);
+    assert.match(header, /href:\s*"\/ccp-physique-pc",\s*label:\s*"Physique PC"/);
     assert.match(header, /href:\s*"\/exercices",\s*label:\s*"Exercices"/);
   });
 
-  test("aucune entrée Concours dans la barre latérale ; CCP énoncés et corrigés présent", () => {
+  test("aucune entrée Concours dans la barre latérale ; CCP Maths et CCP Physique PC présents", () => {
     const sidebar = read("components/Sidebar.tsx");
     assert.doesNotMatch(sidebar, /href:\s*"\/concours"/);
-    assert.match(sidebar, /href:\s*"\/ccp-enonces-corriges",\s*label:\s*"CCP énoncés et corrigés"/);
+    assert.match(sidebar, /href:\s*"\/ccp-enonces-corriges",\s*label:\s*"CCP Maths"/);
+    assert.match(sidebar, /href:\s*"\/ccp-physique-pc",\s*label:\s*"CCP Physique PC"/);
     assert.match(sidebar, /href:\s*"\/exercices",\s*label:\s*"Exercices"/);
   });
 
@@ -134,7 +137,8 @@ describe("Phase 2.40 : sessions CCP 2000-2024 fusionnées dans la page CCP", () 
       "../data/search-index.ts"
     );
     const annales = filterSearchResources(searchResources, { type: "annale" });
-    assert.equal(annales.length, 100);
+    // 100 annales Maths (2000-2024) + 42 énoncés Physique PC (2000-2026).
+    assert.equal(annales.length, 142);
     const one = filterSearchResources(searchResources, {
       query: "ccp 2024 mathematiques 1 enonce",
       subject: "maths",
